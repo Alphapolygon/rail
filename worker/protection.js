@@ -38,8 +38,8 @@ export async function validTicket(env,player,ticket,now,rules=replayVersion){
   const mac=Uint8Array.from(signature.match(/../g),hex=>parseInt(hex,16))
   const signingKey=await key(env)
   if(await crypto.subtle.verify('HMAC',signingKey,mac,message(env,player,id,start)))return true
-  // Only original clients may finish a ticket issued before the walking update.
-  return rules===1 && crypto.subtle.verify('HMAC',signingKey,mac,message(env,player,id,start,1))
+  // A ticket issued before a rules update only covers that release’s replay.
+  return rules<replayVersion && crypto.subtle.verify('HMAC',signingKey,mac,message(env,player,id,start,rules))
 }
 
 export async function verifyChallenge(env,request,token,id){

@@ -1,5 +1,7 @@
 import {HZ,type Cue,type Effect,type Game} from './game'
 import {armX,armY,headY,project,type Aim,type Body} from './combat'
+import {giftAt,giftCount} from './gifts'
+import {flyingGift} from './gift-art'
 import {guns,hp} from './stage'
 import {lines, type Quip} from './quips'
 import {hands,magazine} from './art'
@@ -18,6 +20,9 @@ const dark='#07091e',white='#fffcdf',gold='#ffc42f',red='#ff3026',aqua='#60efff'
 const redCues: Cue[]=['enemy','ouch','blocked']
 const impacts:Cue[]=['bang','gun','pellet','blast']
 const colors:Partial<Record<Cue,string[]>>={
+  parcel:[gold,white,'#ff4245',aqua,'#6cff88'],
+  guard:[aqua,white,gold,'#49fedd'],
+  save:[aqua,white,'#589cfb'],
   glass:['#8cd4ed','#eeeeff','#66d8ff'],
   water:['#2277d3','#61dbc8','#95fffe'],
   crack:['#59596c','#9c98a7','#b8acae'],
@@ -65,6 +70,11 @@ export class Effects {
   private c=this.canvas.getContext('2d')!
   private H=960
   private pieces:Burst[]=[]
+  private hitTick=-999
+  private lethal=false
+  private chainTick=-999
+  private chain=0
+  private shieldHit=-999
   private lastShot=-999
   private firedGun=0
   private blast=-999
@@ -81,7 +91,7 @@ export class Effects {
     this.pieces=[]
   }
   reset(){
-    this.lastShot=this.lastLine=this.blast=-999
+    this.hitTick=this.chainTick=this.shieldHit=this.lastShot=this.lastLine=this.blast=-999
     this.text=''
     this.pieces=[]
   }
@@ -103,16 +113,25 @@ export class Effects {
       this.line(lines[quip][index],tick)
       this.serial[quip]=(index+1)%lines[quip].length
     }
+    if(cue==='save')this.shieldHit=tick
+    if(cue==='kill'||cue==='counter'||cue==='hit'){
+      this.hitTick=tick
+      this.lethal=cue!=='hit'
+      if(this.lethal){
+        this.chain=this.chainTick===tick?this.chain+1:1
+        this.chainTick=tick
+      }
+    }
     if(aim && impacts.includes(cue)){
       this.lastShot=tick
       this.aim=aim
-      this.firedGun=game.gun
+      this.firedGun=game.giftRun?0:game.gun
     }
     if(cue==='explode')this.blast=tick
     if(at||aim||label){
       const pos=at?this.locate(game,at):aim?{x:(.5+aim.u)*W,y:this.H/2+aim.v*W}:{x:W/2,y:this.H*.55}
       const life=cue==='water'?218:cue==='impact'?390:label?92:cue==='enemy'?16:impacts.includes(cue)?19:66
-      this.pieces.push({x:pos.x,y:pos.y,cue,label,start:tick,life,seed:tick*17+2})
+      this.pieces.push({x:pos.x,y:pos.y,cue,label,start:tick,life,seed:tick*17+this.pieces.length*31+2})
     }
   }
   private rect(x:number,y:number,w:number,h:number,color:string){
@@ -172,6 +191,25 @@ export class Effects {
       c.globalAlpha=1-t
       this.circle(x,y,8+Math.floor(t*3)*6,white,3)
       this.rect(x-2,y-2,5,5,gold)
+    }else if(cue==='parcel'||cue==='guard'||cue==='save'){
+      const color=cue==='parcel'?gold:aqua
+      if(age<32){
+        c.globalAlpha=1-age/32
+        this.halo(x,y,98,color)
+        this.circle(x,y,16+age*2,color,5)
+        this.circle(x,y,11+age*2,white,2)
+      }
+    }else if(cue==='kill'||cue==='counter'){
+      if(age<19){
+        c.globalAlpha=1-age/19
+        c.save();c.translate(x,y)
+        for(let i=0;i<9;i++){
+          c.rotate(Math.PI*2/9)
+          const start=9+age*2
+          this.rect(start,-2,22+(i%3)*7,4,i%2?white:gold)
+        }
+        c.restore()
+      }
     }else if(cue==='impact'){
       if(age<12)this.halo(x,y,15,white)
       this.rect(x-5,y-3,10,7,'#9b93ab');this.rect(x-4,y-4,8,7,dark)
@@ -185,6 +223,11 @@ export class Effects {
       const k=Math.floor(age/10)
       c.globalAlpha=1-.12*k
       this.fireball(x,y-k*9,[42,86,115,98,69][k],k)
+      if(age<27){
+        c.globalAlpha=(1-age/27)*.85
+        this.circle(x,y,34+age*4.6,'#ffd267',4)
+        this.circle(x,y,41+age*4.6,'#ff6327',2)
+      }
     }else if(cue==='fall'){
       const h=y+Math.min(190,t*t*1200)
       this.rect(x-39,h,78,23,'#412338')
@@ -194,7 +237,7 @@ export class Effects {
     if(palette){
       const rand=randomSequence(seed)
       const water=cue==='water'
-      const len=water?80:cue==='explode'?64:cue==='glass'?46:18
+      const len=water?80:cue==='explode'?64:cue==='glass'||cue==='guard'||cue==='parcel'?46:18
       const k=water?t:age/(cue==='explode'?82:48)
       c.globalAlpha=Math.max(0,1-k*k)
       if(k<1)for(let i=0;i<len;i++){
@@ -211,7 +254,7 @@ export class Effects {
       c.globalAlpha=Math.min(1,Math.max(0,(1-n)*4))
       const half=Math.min(144,label.length*6.4)
       this.textAt(label,Math.max(half+7,Math.min(W-half-7,x)),Math.max(this.H*.185,y-61-n*38),
-        cue==='ouch'?40:23,redCues.includes(cue)?'#ff7557':cue==='pickup'?aqua:gold,2*half)
+        cue==='ouch'?40:23,redCues.includes(cue)?'#ff7557':cue==='pickup'||cue==='guard'||cue==='save'?aqua:gold,2*half)
     }
     c.globalAlpha=1
   }
@@ -284,8 +327,9 @@ export class Effects {
     const kick=age>=19||reduced?0:Math.sin(Math.PI*(age/19)**.5)
     const x=W*(.562+aim.u*.09)+kick*9+step*17-walking*34
     const lift=(game.phase==='transit'?Math.min(1,(game.transitTime-game.elapsed)/42):0)
-    const weaponY=this.H*.81-184+game.cover*12-21*kick+lift*180+walking*61+step*step*14+(reduced?0:Math.sin(t/45)*3)
-    c.drawImage(barricade,0,y,W,448)
+    const weaponY=this.H*.81-184+game.cover*12-21*kick+lift*220+walking*(game.giftRun?23:61)+step*step*11+(reduced?0:Math.sin(t/45)*3)
+    if(lift===1)return
+    c.drawImage(barricade,0,y+128*lift,W,448)
     if(game.cover>.75){
       const labelX=game.reloading?111:W/2
       this.textAt(game.reloading?'RELOADING':'IN COVER',labelX,y+58,25,aqua)
@@ -332,7 +376,7 @@ export class Effects {
       c.save()
       c.translate(x+142,weaponY+150)
       c.rotate(.05+kick*.145+game.cover*.15-walking*.13+step*.041)
-      const gun=age<10?this.firedGun:game.gun
+      const gun=age<10?this.firedGun:game.giftRun?0:game.gun
       const size=gun===0?222:243
       const sw=hands.naturalWidth/2,sh=hands.naturalHeight/2
       c.drawImage(hands,(gun%2)*sw,Math.floor(gun/2)*sh,sw,sh,-142,-150,size,size)
@@ -346,7 +390,21 @@ export class Effects {
       this.rect(-9,-3,18,3,gold);this.rect(5,-4,2,8,white)
       c.restore()
     }
-    if(this.cursor && game.phase==='combat' && !game.duck){
+    const hitAge=t-this.hitTick
+    if(hitAge<25 && t-this.lastShot<=25){
+      c.save()
+      c.translate(W*(this.aim.u+.5),this.H/2+this.aim.v*W)
+      c.globalAlpha=1-(hitAge/25)**2
+      c.rotate(Math.PI/4)
+      for(let i=0;i<4;i++){
+        c.rotate(Math.PI/2)
+        const start=11+hitAge*.34
+        this.rect(start,-4,17,8,dark)
+        this.rect(start+1,-2,15,4,this.lethal?gold:aqua)
+      }
+      c.restore()
+    }
+    if(this.cursor && (game.phase==='combat'||game.giftRun) && !game.duck){
       const px=W*(aim.u+.5),py=this.H/2+aim.v*W
       this.cross(px,py,15,dark,5);this.cross(px,py,15,white,2)
       this.rect(px-2,py-2,4,4,red)
@@ -357,16 +415,44 @@ export class Effects {
     c.clearRect(0,0,W,this.H)
     if(game.node<3||game.node>=6)this.snow(game,reduced)
     if(game.phase==='combat')this.targets(game)
-    this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact') && !(game.walk>.13 && !p.label))
+    if(game.giftRun){
+      for(let slot=0;slot<giftCount;slot++){
+        if(game.giftMask&(1<<slot))continue
+        const gift=giftAt(game.node,game.elapsed,slot)
+        if(!gift)continue
+        const x=W*(.5+gift.u),y=this.H/2+W*gift.v
+        this.halo(x,y,103*gift.size,gold)
+        flyingGift(c,x,y,gift,reduced)
+      }
+    }
+    this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact') && !(game.walk>.13 && !p.label && !impacts.includes(p.cue)))
     for(const p of this.pieces)this.burst(p,game.tick)
     this.foreground(game,reduced)
     if(game.hurt){
       const f=game.hurt/135
       c.globalAlpha=f
       const g=c.createRadialGradient(270,this.H/2,150,270,this.H/2,this.H*.55)
-      g.addColorStop(0,'#ff000000');g.addColorStop(1,'#ff1515d9')
+      const saved=game.tick-this.shieldHit<135
+      g.addColorStop(0,'#00000000');g.addColorStop(1,saved?'#31d8ffff':'#ff1515d9')
       c.fillStyle=g;c.fillRect(0,0,W,this.H)
       c.globalAlpha=1
+    }
+    const rewardAge=game.tick-this.chainTick
+    if(this.chain>=2&&rewardAge<105){
+      const pop=reduced?0:Math.sin(Math.min(1,rewardAge/23)*Math.PI)
+      const title=this.chain===2?'DOUBLE!':this.chain===3?'TRIPLE!':'SLEIGHER!'
+      c.save()
+      c.globalAlpha=Math.min(1,(105-rewardAge)/30)
+      c.translate(W*.186,this.H*.742)
+      c.rotate(-.083)
+      c.transform(1,0,-.17,1,0,0)
+      c.scale(1+pop*.11,1+pop*.11)
+      this.rect(-85,-18,170,41,dark)
+      this.rect(-83,-20,166,35,'#b52e19')
+      this.rect(-81,-19,162,28,'#ff571e')
+      this.rect(-65,16,134,3,gold)
+      this.textAt(title,0,-1,31,white,149)
+      c.restore()
     }
     const age=game.tick-this.lastLine
     if(banter && this.text && age<255){

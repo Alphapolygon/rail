@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="game-release" content="gifts">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#070917">
   <meta name="description" content="Santa’s got a list and nine rounds. Take on dark elves in a Christmas arcade rail shooter.">
@@ -37,12 +38,15 @@
         <div class="top">
           <div><small>SCORE</small><strong id="score">000000</strong><small id="combo"></small></div>
           <div id="clock"><small>TIME</small><strong id="time">40.00</strong></div>
-          <div class="lives"><small id="area"></small><strong id="health"></strong></div>
+          <div class="lives"><small id="area"></small><strong id="health"></strong><small id="guard" hidden><span data-icon="shield"></span>SHIELD</small></div>
           <button class="icon" id="pause" aria-label="Pause" data-icon="pause"></button>
         </div>
         <div id="boss" hidden><small>KRAMPUS</small><div><i></i></div></div>
         <div id="banner" hidden><small></small><strong></strong><span></span></div>
         <div id="rack">
+          <div id="gift-track" hidden>
+            <span>SHOOT GIFTS</span><div id="parcels"><i></i><i></i><i></i></div><span id="prize">WIN A SHIELD</span>
+          </div>
           <div class="ammo"><button id="weapon" aria-label="Switch weapon in cover"></button>
           <div id="pips"></div><strong id="count"></strong></div>
           <button id="pedal"><span data-icon="down"></span><span id="pedalText">COVER / RELOAD</span><kbd>SPACE</kbd></button>
@@ -56,4 +60,3 @@
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
-

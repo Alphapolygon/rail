@@ -53,7 +53,7 @@ const saveBest=`INSERT INTO bests
         (excluded.week=bests.week AND excluded.value>bests.value)`
 
 async function submit(env,request,player,country,body,now,reply){
-  if(!body||![1,replayVersion].includes(body.version)||typeof body.name!=='string'||
+  if(!body||!Number.isInteger(body.version)||body.version<1||body.version>replayVersion||typeof body.name!=='string'||
     !/^[A-Z]{3}$/.test(body.name)||
     Object.keys(body).some(k=>!['version','name','inputs','ticket','challenge'].includes(k)))
     return reply({error:'replay'},422)

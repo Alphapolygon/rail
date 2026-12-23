@@ -26,6 +26,16 @@ function makeWorld(tex:T.Texture,flash:ReturnType<typeof intensity>,dark:ReturnT
   return mat
 }
 
+// The skyline uses the same atlas as the streets. A distant plane slides
+// with the rail so the city stays distant while nearby buildings pass by.
+function horizon(atlas:T.Texture){
+  const mat=new T.MeshBasicNodeMaterial({depthWrite:false})
+  mat.colorNode=texture(atlas,vec2(uv().x.mul(.998).add(.001),float(.749).sub(uv().y.mul(.498)))).rgb
+  const mesh=new T.Mesh(new T.PlaneGeometry(144,72),mat)
+  mesh.renderOrder=-2
+  return mesh
+}
+
 const count=96
 class SpriteBatch {
   private origin=0
@@ -136,6 +146,7 @@ export class Renderer {
   private world?:T.Mesh
   private node=-1
   private atlas=new T.DataTexture(new Uint8Array(atlasWidth*atlasWidth*4),atlasWidth,atlasWidth)
+  private sky=horizon(this.atlas)
   private path=new T.CatmullRomCurve3()
   private look=new T.CatmullRomCurve3()
   private width=0
@@ -152,7 +163,7 @@ export class Renderer {
     this.atlas.generateMipmaps=true
     this.atlas.anisotropy=4
     this.scene.background=new T.Color(0x0c0e2b)
-    this.scene.add(this.sprites.mesh)
+    this.scene.add(this.sky,this.sprites.mesh)
     await this.gpu.init()
     const canvas=this.gpu.domElement
     canvas.dataset.renderer=this.gpu.coordinateSystem===T.WebGPUCoordinateSystem?'WebGPU':'WebGL2'
@@ -181,6 +192,17 @@ export class Renderer {
       point(0,EYE,0)
     ]
     this.look.points=[point(-s*1.6,3,-7),point(s*.8,3.8,-9),point(0,2.4,-9),point(0,EYE,-10)]
+    if(this.node===0||this.node===6){
+      const offset=this.node?1:-1
+      this.path.points=[
+        point(offset*2.7,10.8,8.4), point(offset*1.95,8.2,6.45),
+        point(offset*.38,4.2,4.3),point(-offset*.39,1.96,2.1),point(0,EYE,0)
+      ]
+      this.look.points=[
+        point(-offset*1.1,13,-13),point(0,9.3,-17),point(0,4.08,-11),
+        point(offset*.32,2.62,-9),point(0,EYE,-10)
+      ]
+    }
     this.sprites.sync(game,this.camera)
   }
   size(w:number,h:number){
@@ -235,6 +257,8 @@ export class Renderer {
       cam.position.set(0,EYE-game.cover*.65,game.cover*.25-span*game.leg)
       cam.rotation.set(0,0,game.roll)
     }
+    const x=[0,-38,18,0,0,0,27,6,40][game.node]
+    this.sky.position.set(x,game.node<6?14:8,cam.position.z-72)
     this.flash.value=pulse
     this.dark.value=game.props.some(p=>p.kind==='lamp'&&p.destroyed)?.26*(1-game.walk):0
     this.sprites.sync(game,cam)

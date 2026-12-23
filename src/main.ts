@@ -42,7 +42,7 @@ function home(){
 }
 function soundAndFx(e:Effect){
   if(!game)return
-  audio.cue(e.cue)
+  audio.cue(e.cue,game.combo)
   effects.event(game,e)
 }
 async function start(){

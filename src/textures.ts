@@ -1,3 +1,4 @@
+import {horizon} from './art'
 import type {Encounter} from './stage'
 
 // All UV rectangles are in pixels until the geometry is uploaded.
@@ -319,50 +320,16 @@ export function bake(level:Encounter,node:number){
   })
 
   paint('city',(w,h)=>{
-    const g=c.createLinearGradient(0,0,0,360)
-    g.addColorStop(0,'#090927')
-    g.addColorStop(.42,['#34266e','#162860','#103455'][area])
-    g.addColorStop(.76,['#f45453','#ad3894','#29bbaa'][area])
-    g.addColorStop(1,'#ffb448')
-    c.fillStyle=g;c.fillRect(0,0,w,h)
-    for(let i=0;i<760;i++){
-      const y=rand(260)
-      rect(pick(['#ffd9a6','#a8c9ff','#fff'])+'77',rand(w),y,1,1)
-    }
-    for(let i=0;i<160;i++)rect('#e77e9c33',rand(w),160+rand(125),rand(90),rand(4)+1)
-    if(area===2){
-      for(let x=0;x<w;x++){
-        const low=Math.floor(195+19*Math.cos(x/44+node)+12*Math.sin(x/17))
-        const rise=68+rand(35)
-        for(let i=0;i<rise;i++){
-          c.globalAlpha=.76*(1-i/rise)**2
-          rect(i<5?'#56ffbf':'#17b494',x,low-i,1,1)
-        }
-      }
-      c.globalAlpha=1
-      const moonX=512+(node===7?-93:86)
-      for(let y=-26;y<=26;y++){
-        const a=Math.round(Math.sqrt(26*26-y*y))
-        rect('#ffefc3',moonX-a,154+y,a*2,1)
-        if(y%9===1)rect('#efd1b4',moonX-a,154+y,a*1.46,1)
-      }
-    }
-    for(let k=0;k<3;k++){
-      for(let x=0;x<w;){
-        const bw=rand(36)+19,y=rand(126)+(area===2?269:145)+k*48
-        const base=['#492956','#292455','#151a40'][k]
-        rect(base,x,y,bw,h-y);rect(base,x+6,y-7,bw/2,7)
-        if(random()>.55){
-          const height=rand(48)+12
-          rect(base,x+9,y-height,2,height)
-          rect(pink,x+9,y-height,2,2)
-        }
-        for(let j=0;j<(bw-7)/6;j++)for(let i=0;i<28;i++){
-          if(rand(5)>2) rect(pick(['#8898f5','#ffaf63','#f75b54','#ffd094']),x+3+j*6,y+5+i*8,3,4)
-        }
-        x+=bw+rand(6)
-      }
-    }
+    const half=horizon.naturalHeight/2
+    const top=area===2?half:0
+    c.drawImage(horizon,0,top+7,horizon.naturalWidth,half-14,0,0,w,h)
+    rect(area===2?'#00083336':'#08001e40',0,0,w,h)
+    const fade=c.createLinearGradient(0,0,0,h)
+    fade.addColorStop(0,'#0c0e2b')
+    fade.addColorStop(.095,'#0c0e2b00')
+    fade.addColorStop(.925,'#0c0e2b00')
+    fade.addColorStop(1,'#0c0e2b')
+    c.fillStyle=fade;c.fillRect(0,0,w,h)
   })
   paint('sign',(w,h)=>{
     bevel(0,0,w,h,black,'#645171')

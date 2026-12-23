@@ -26,6 +26,14 @@ export function hud(g:Game,toggle:boolean){
     for(let i=0;i<3;i++)hearts[i].classList.toggle('lost',i>=lives)
     el('health').setAttribute('aria-label',lives+' lives')
   }
+  el('guard').hidden=!g.shield
+  const track=el('gift-track')
+  track.hidden=!g.giftRun
+  if(g.giftRun){
+    const parcels=el('parcels').children
+    for(let i=0;i<3;i++)parcels[i].classList.toggle('got',!!(g.giftMask&(1<<i)))
+    set('prize',g.giftMask===7?'PERFECT!':g.shield?'BONUS PTS':'WIN A SHIELD')
+  }
   const boss=g.boss
   el('boss').hidden=!boss||!boss.hp
   if(boss)el('boss').querySelector('i')!.style.width=(100*boss.hp/25)+'%'
@@ -47,13 +55,14 @@ export function hud(g:Game,toggle:boolean){
   pedal.classList.toggle('need',!n && !g.duck)
   pedal.classList.toggle('covered',g.duck)
   const moving=g.phase==='advance'
-  pedal.classList.toggle('walking',moving)
-  set('pedalText',moving?'MOVING TO WAVE '+(g.wave+2)+' / '+g.level.waves.length:!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE')
+  pedal.classList.toggle('walking',moving||g.phase==='transit')
+  set('pedalText',g.phase==='transit'?'GET READY':moving?'MOVING TO WAVE '+(g.wave+2)+' / '+g.level.waves.length:!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE')
   let mode='',title='',subtitle='',detail=''
   if(g.phase==='transit'){
-    mode='wait';title='WAIT'
-    subtitle='AREA '+pad(area)+' / '+pad(stop)
-    detail=g.node===8?'Boss • Krampus':district[area-1]
+    mode='wait'
+    title=g.node===8?'KRAMPUS':stop===1?district[area-1]:g.level.sign
+    subtitle=g.node===8?'FINAL BOSS':'AREA '+pad(area)+' / '+pad(stop)
+    detail=g.node===8?'TAKE BACK YOUR SLEIGH':g.level.waves.length+' WAVES'
   }else if(g.phase==='clear'){
     mode='clear';title='CLEAR!'
     detail=g.node===8?'KRAMPUS IS DOWN':'+15 SEC   /   +1,000 PTS'

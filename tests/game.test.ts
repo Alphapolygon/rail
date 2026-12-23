@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Game,Action,HZ,type Effect} from '../src/game'
 import {stage,FOCAL,walkTicks} from '../src/stage'
 import {headY,project,resolve} from '../src/combat'
+import {giftAt,giftInterval,giftStart} from '../src/gifts'
 import {play,shoot} from './pilot'
 
 function advance(game:Game,n:number){
@@ -182,7 +183,7 @@ test('boss launchers are separate hit targets and stop firing once destroyed',()
   assert.ok(cues.filter(e=>e.cue==='alarm').length>=2)
 })
 
-test('each cleared wave advances to the next position without charging time or accepting shots',()=>{
+test('each cleared wave advances without charging ammo or time',()=>{
   const {g,cues}=live()
   shoot(g,g.props[0],.52)
   advance(g,20)
@@ -192,6 +193,7 @@ test('each cleared wave advances to the next position without charging time or a
   assert.equal(g.phase,'advance')
   assert.equal(g.leg,0)
   const {remaining,shots,score}=g
+  const ammo=[...g.ammo]
   advance(g,walkTicks/2)
   assert.equal(g.walk,.5)
   assert.equal(g.enemies.length,0)
@@ -199,6 +201,7 @@ test('each cleared wave advances to the next position without charging time or a
   g.input(Action.Fire,0,0)
   assert.equal(g.duck,false)
   assert.equal(g.shots,shots)
+  assert.deepEqual(g.ammo,ammo)
   advance(g,walkTicks/2)
   assert.equal(g.phase,'combat')
   assert.equal(g.leg,1)
@@ -207,4 +210,52 @@ test('each cleared wave advances to the next position without charging time or a
   assert.ok(g.enemies.length)
   assert.ok(g.props.every(p=>!p.destroyed))
   assert.equal(cues.filter(e=>e.cue==='foot').length,10)
+})
+
+test('a perfect delivery takes three distinct hits, protects once and replays',()=>{
+  for(const action of [Action.Fire,Action.Tap]){
+    const {g,cues}=live()
+    shoot(g,g.props[0],.52)
+    advance(g,20)
+    const last=g.enemies.find(e=>e.hp>0)!
+    shoot(g,last,headY(last))
+    advance(g,1)
+    assert.ok(g.giftRun)
+    const {score,shots,remaining}=g
+    const ammo=[...g.ammo]
+    for(let i=0;i<3;i++){
+      advance(g,giftStart+i*giftInterval+53-g.elapsed)
+      const {u,v}=giftAt(g.node,g.elapsed,i)!
+      g.input(action,Math.round(u*10000),Math.round(v*10000))
+      advance(g,22)
+      g.input(action,Math.round(u*10000),Math.round(v*10000))
+      assert.equal(g.gifts,i+1)
+    }
+    assert.equal(g.perfectRuns,1)
+    assert.equal(g.score,score+3000)
+    assert.deepEqual(g.ammo,ammo)
+    assert.equal(g.remaining,remaining)
+    assert.equal(g.shots,shots)
+    assert.ok(g.shield)
+    while(g.shield && !g.finished)g.step()
+    assert.equal(g.lives,3)
+    assert.equal(cues.filter(e=>e.cue==='save').length,1)
+    while(!g.finished)g.step()
+    assert.equal(Game.replay(g.inputs)?.score,g.score)
+    assert.equal(Game.replay(g.inputs,2),null)
+  }
+})
+
+test('all flying targets fit a portrait tablet and remain visually separated',()=>{
+  for(let n=0;n<8;n++)for(let t=0;t<walkTicks;t++){
+    const visible=[0,1,2].map(i=>giftAt(n,t,i)).filter(g=>!!g)
+    for(const g of visible){
+      assert.ok(Math.abs(g.u)+.15*g.size<=.5)
+      assert.ok(Math.abs(g.v)+.105*g.size<=.42)
+    }
+    if(visible.length===2){
+      const [a,b]=visible
+      assert.ok(Math.hypot(a.u-b.u,a.v-b.v)>.2)
+    }
+  }
 })

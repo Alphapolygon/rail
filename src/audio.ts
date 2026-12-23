@@ -60,10 +60,20 @@ export class AudioEngine {
     node.connect(filter).connect(this.env(length,gain,delay))
     node.start(t,Math.random()*.08);node.stop(t+length)
   }
-  cue(name:Cue|'button'){
+  cue(name:Cue|'button',combo=0){
     if(!this.ctx || !this.on)return
     const tone=this.tone.bind(this),hiss=this.hiss.bind(this)
     switch(name){
+      case 'parcel':
+        this.bell(988,0);this.bell(1319,.08)
+        break
+      case 'guard':
+        for(const [i,hz] of [659,830,988,1319,1661].entries())this.bell(hz,i*.069)
+        tone(330,660,.48,.12,'triangle')
+        break
+      case 'save':
+        tone(1320,165,.35,.23,'triangle');hiss(4800,.34,.28,0,'bandpass')
+        break
       case 'foot':
         tone(122,51,.115,.15,'triangle')
         hiss(this.section===1?1500:820,.16,.19)
@@ -102,7 +112,11 @@ export class AudioEngine {
       case 'hit':case 'kill':case 'counter':
         hiss(650,.19,.54)
         tone(900,480,.068,.19,'triangle')
-        if(name!=='hit')tone(1380,1340,.115,.12,'sine',.04)
+        if(name!=='hit'){
+          const pitch=[0,740,880,1109,1319,1480][combo]||740
+          tone(pitch,pitch*.98,.155,.145,'sine',.04)
+          if(combo===5)this.bell(pitch*1.5,.105)
+        }
         if(name==='counter')tone(1920,1970,.26,.16,'triangle',.13)
         break
       case 'low':tone(560,550,.17,.18,'square');break

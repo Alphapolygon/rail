@@ -42,10 +42,14 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   area.addEventListener('contextmenu',e=>e.preventDefault())
   area.addEventListener('pointerdown',e=>{
     const game=get()
-    if(!game || game.phase!=='combat')return
+    if(!game || (game.phase!=='combat'&&!game.giftRun))return
     const button=(e.target as Element).closest('button')
     if(button?.id==='pause')return
     e.preventDefault()
+    if(game.giftRun){
+      if(!button && e.button===0)shoot(game,e.pointerType==='touch'?Action.Tap:Action.Fire,e)
+      return
+    }
     if(button?.id==='weapon' && e.button===0)return cycle(1)
     if(button?.id==='pedal'||e.button===2){
       area.setPointerCapture(e.pointerId)

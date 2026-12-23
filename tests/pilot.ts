@@ -1,4 +1,5 @@
 import {Game,Action,maxTicks} from '../src/game'
+import {giftAt,giftInterval,giftStart} from '../src/gifts'
 import {project,headY,armX,armY,type Body} from '../src/combat'
 
 export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
@@ -8,11 +9,18 @@ export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
   game.input(Action.Release)
 }
 
-export function play(touch=false,delay=32,rules?:number){
+export function play(touch=false,delay=32,rules?:number,collect=false){
   const g=new Game(undefined,rules)
   let fire=0
   while(!g.finished && g.tick<maxTicks){
     g.step()
+    if(collect && g.giftRun){
+      const offset=g.elapsed-giftStart-71
+      if(offset>=0 && offset%giftInterval===0 && offset/giftInterval<3){
+        const {u,v}=giftAt(g.node,g.elapsed,offset/giftInterval)!
+        g.input(touch?Action.Tap:Action.Fire,Math.round(u*10000),Math.round(v*10000))
+      }
+    }
     if(g.phase!=='combat')continue
     if(!g.ammo[g.gun])g.input(Action.Cover)
     if(g.duck&&g.ammo[0]===9)g.input(Action.Rise)

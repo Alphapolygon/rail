@@ -11,6 +11,8 @@ export const lines = {
   empty: ["Nine shots. Ten elves. Typical.", "Hang on. Stuffing my stocking."],
   hit: ["Hey! That's my good spleen!", "Now I gotta explain this to the wife.", "You just lost your dental plan."],
   launcher: ["Oh, I am absolutely keeping this."],
+  guard: ["Bulletproof. Still allergic to fruitcake.", "Gift wrapping's getting serious.", "Kevlar. You shouldn't have."],
+  save: ["That was my expensive wrapping paper.", "Keep the receipt."],
   boss: ["Should've asked for a warranty.", "You gonna flex that other one?"]
 }
 export type Quip = keyof typeof lines

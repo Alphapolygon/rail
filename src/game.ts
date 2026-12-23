@@ -1,14 +1,15 @@
 import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, type Spawn} from './stage'
 import {armX, armY, distance, headY, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
+import {taggedGift} from './gifts'
 import type {Quip} from './quips'
 
 export const HZ=120
-export const version=2
+export const version=3
 export const maxTicks=HZ*300
 export type Phase='transit'|'advance'|'combat'|'clear'|'over'|'victory'
 export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun }
 export type Input = [number,Action,...number[]]
-export type Cue='foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
+export type Cue='parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
 export type Effect = {
   cue:Cue
   at?:Body
@@ -39,6 +40,11 @@ export class Game {
   shots=0
   hits=0
   counters=0
+  gifts=0
+  giftMask=0
+  shield=false
+  perfectRuns=0
+  private nextGiftShot=0
   hurt=0
   gun=0
   ammo=[9,0,0,0]
@@ -65,7 +71,11 @@ export class Game {
   get level(){return stage[this.node]}
   get leg(){return Math.min(this.wave,this.level.waves.length-1)}
   get walk(){return this.phase==='advance'?this.elapsed/walkTicks:0}
-  get transitTime(){return this.node===0?215:this.node%3===0?250:190}
+  get giftRun(){return this.rules>=3 && this.phase==='advance' && this.wave===0}
+  get transitTime(){
+    if(this.rules>=3 && (this.node===0 || this.node===6))return 320
+    return this.node===0?215:this.node%3===0?250:190
+  }
   get roll(){return this.cover*(this.node%2 ? -.075:.075)}
   get finished(){return this.phase==='over'||this.phase==='victory'}
   get protected(){return this.cover>.75}
@@ -113,7 +123,29 @@ export class Game {
     const command:Input=[this.tick,action,...args]
     if(this.apply(command)) this.inputs.push(command)
   }
+  private shootGift(aim:Aim){
+    if(this.elapsed<12 || this.elapsed>=walkTicks-10 || this.tick<this.nextGiftShot)return false
+    this.nextGiftShot=this.tick+14
+    this.emit({cue:'bang',aim})
+    const gift=taggedGift(this.node,this.elapsed,this.giftMask,aim)
+    if(!gift)return true
+    this.gifts++
+    this.giftMask|=1<<gift.slot
+    this.score+=500
+    const perfect=this.giftMask===7
+    if(perfect){
+      this.perfectRuns++
+      this.shield=true
+      this.score+=1500
+    }
+    this.emit({cue:perfect?'guard':'parcel',aim:{u:gift.u,v:gift.v,touch:aim.touch},
+      label:perfect?'PERFECT +2000':'+500',quip:perfect?'guard':undefined})
+    return true
+  }
   private apply([,action,x,y]:Input){
+    if(this.giftRun && (action===Action.Fire||action===Action.Tap)){
+      return this.shootGift({u:x/10000,v:y/10000,touch:action===Action.Tap})
+    }
     if(this.phase!=='combat') return false
     switch(action){
       case Action.Cover:
@@ -302,6 +334,12 @@ export class Game {
   }
   private hurtPlayer(timeout=false){
     if(!timeout && (this.protected || this.hurt)) return
+    if(!timeout && this.shield){
+      this.shield=false
+      this.hurt=135
+      this.emit({cue:'save',label:'SHIELD BLOCK',quip:'save'})
+      return
+    }
     this.lives--
     this.combo=0
     this.hurt=135
@@ -507,6 +545,7 @@ export class Game {
         this.grenades.length=0
         this.duck=false
         this.aim=null
+        this.giftMask=0
         this.transition('advance')
       }
     }

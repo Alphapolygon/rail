@@ -37,12 +37,11 @@ export function city(node:number){
     if(y>0)top(tex,x,y,d,w,depth,l*.35,u,1)
     for(const s of [-1,1])quad(tex,x+s*w/2,y,d,0,depth,h,0,l*(s<0?.85:.64),1,v,ao)
   }
-  // Horizon, distant apartment towers, lit roof edges and aerials.
-  front('city',0,area===2?-24:-15,47,114,65,1)
+  // Distant apartment towers, lit roof edges and aerials.
   for(let n=0;n<11;n++){
     const x=(n-5)*4.4+random()*1.7
     const d=23+random()*10
-    const h=area===2?3+random()*6+Math.abs(x)*.4:7+random()*8+Math.abs(x)*.24
+    const h=area===2?1.5+random()*3+Math.abs(x)*.32:4+random()*6+Math.abs(x)*.24
     box(n%3===0?'tower':'office',x,0,d,3+random()*1.8,h,3,1.08,1,2)
     box('metal',x,h,d+.25,2.4,.48,1,.85)
     box('snow',x,h,d-.05,4,.09,3)

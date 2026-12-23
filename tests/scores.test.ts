@@ -191,3 +191,14 @@ test('a ticket issued before the route upgrade only authenticates an original re
   assert.equal(await validTicket(env,player,ticket,start+120000,2),false)
   assert.equal(await validTicket(env,player,ticket,start+600000,1),false)
 })
+
+test('full perfect gift route grants the same rewards on the server',async t=>{
+  const {play}=service(t)
+  const run=pilot(true,35,undefined,true)
+  assert.equal(run.phase,'victory')
+  assert.equal(run.gifts,24)
+  const result=await play({version,name:'ELF',inputs:run.inputs})
+  assert.equal(result.status,200)
+  assert.equal(result.data.score,run.score)
+  assert.equal(result.data.cleared,9)
+})

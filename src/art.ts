@@ -5,12 +5,11 @@ function sprite(path:string){
   image.src=import.meta.env.BASE_URL+path
   return image
 }
+export const horizon=sprite('horizon.webp')
 export const krampus=sprite('krampus.webp')
 export const elves=sprite('elves.webp')
 export const hands=sprite('hands.webp')
 export const magazine=sprite('magazine.webp')
 export async function ready(){
-  await Promise.all([elves.decode(),krampus.decode(),hands.decode(),magazine.decode()])
+  await Promise.all([horizon.decode(),elves.decode(),krampus.decode(),hands.decode(),magazine.decode()])
 }
-
-

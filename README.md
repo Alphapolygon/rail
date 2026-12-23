@@ -4,7 +4,7 @@
 
 Krampus stole Santa’s sleigh. Fight through Tinsel Town, the Workshop and the Sleighport Roof in a nine-stop portrait rail shooter. Shoot dark elves, duck to refill a nine-round pistol, and watch for red sights. Those shots hurt when the countdown ring closes. Intercept flying ornaments or take cover before they explode.
 
-The route spans 22 waves. Within each stop, Santa automatically walks 15.5 metres to the next position after clearing a wave. You can see the next fight through the opening under the catwalk. The clock stops during the walk, remaining drops are collected and firing resumes on **ACTION!**. Reduced camera motion removes the head bob and side sway.
+The route spans 22 waves. Within each stop, Santa automatically walks 15.5 metres to the next position after clearing a wave. You can see the next fight through the opening under the catwalk. The clock stops during the walk, remaining drops are collected and combat resumes on **ACTION!**. On the first walk at each stop you can shoot three winged gifts. Bonus shots never use ammo or break a combo. Each gift earns 500 points. A perfect set earns another 1,500 and a shield that absorbs the next hit. Shields don’t stack and don’t protect against running out of time. Reduced camera motion removes the head bob and side sway.
 
 ## Controls
 
@@ -49,6 +49,6 @@ A game-only visual change needs a Pages deployment. A change to scoring, timing,
 
 - [game.ts](src/game.ts), [combat.ts](src/combat.ts) and [stage.ts](src/stage.ts) implement the fixed 120 Hz simulation shared by the client and verifier. Hits use camera-space analytical tests against actor volumes and the handful of blocking prop and platform planes.
 - [renderer.ts](src/renderer.ts) uses Three.js WebGPU with its WebGL 2 fallback. [city.ts](src/city.ts) builds batched geometry. [textures.ts](src/textures.ts) bakes deterministic surfaces with emissive masks. [sprites.ts](src/sprites.ts) packs eight poses, costume palettes and procedural props. [effects.ts](src/effects.ts) draws foreground weapons, weather, particles and warning rings.
-- The title illustration, character poses and foreground hand sprites are original generated artwork, served locally as WebP files. The lettering, HUD, props, environments and effects are generated from code or SVG. Oxanium and Space Mono ship through Fontsource under their SIL Open Font Licenses. See the license files under `node_modules/@fontsource/`.
+- The city and aurora panoramas, title illustration, character poses and foreground hand sprites are original generated artwork, served locally as WebP files. The lettering, HUD, props, environments and effects are generated from code or SVG. Oxanium and Space Mono ship through Fontsource under their SIL Open Font Licenses. See the license files under `node_modules/@fontsource/`.
 - [audio.ts](src/audio.ts) synthesizes the score and effects with Web Audio. No streaming media or runtime art CDN is required.
 - The [Worker](worker/index.js), [proof checks](worker/protection.js) and [Turnstile loader](src/turnstile.js) adapt the separate ski project's score design. No ski data or credentials are required.
