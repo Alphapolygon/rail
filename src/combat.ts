@@ -38,6 +38,7 @@ export function project(pose: Pose, obj: Body, dy=0, dx=0) {
 }
 
 export function headY(e:Enemy) {
+  if(e.kind==='cookie')return e.scale*(e.frame===3?1.26:e.frame===2?1.22:1.47)
   return e.scale*(e.kind==='boss'?1.68:e.frame===2?1.09:e.frame===5?1.62:1.55)
 }
 export function armX(i:number) { return i ? 1.08 : -1.08 }
@@ -96,7 +97,7 @@ export function resolve(pose:Pose,aim:Aim,enemies:Enemy[],props:Prop[],grenades:
         continue
       }
     }
-    const head=Math.hypot(sx,sy-headLevel) <= .225*k*(aim.touch?1.35:1.15)
+    const head=Math.hypot(sx,sy-headLevel) <= (e.kind==='cookie'?.38:.225)*k*(aim.touch?1.35:1.15)
     const dy = Math.max(.32*k-sy,0,sy-headLevel+.26*k)
     const delta=Math.hypot(sx,dy) - (.405*k*(aim.touch?1.2:1)+extra)
     const shield=e.kind==='shield' && e.frame<=2

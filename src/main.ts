@@ -1,3 +1,4 @@
+import {archive,beginStory,chapter} from './story'
 import {icons,icon} from './icons'
 import {animateTitle} from './title'
 import {Game,HZ,type Effect} from './game'
@@ -44,6 +45,12 @@ function soundAndFx(e:Effect){
   if(!game)return
   audio.cue(e.cue,game.combo)
   effects.event(game,e)
+}
+function begin(){
+  if(loading)return
+  audio.unlock()
+  beginStory()
+  chapter(0,()=>void start())
 }
 async function start(){
   if(loading)return
@@ -102,8 +109,9 @@ function finish(g:Game){
   resetInputs()
   audio.stop()
   const record=scores.finish(g)
-  const show=()=>result(g,record,start,home,()=>scores.board(show),scores.canPost?()=>scores.entry(g,show):undefined)
-  show()
+  const show=()=>result(g,record,begin,home,()=>scores.board(show),scores.canPost?()=>scores.entry(g,show):undefined)
+  if(g.phase==='victory')chapter(3,show)
+  else show()
 }
 function draw(g:Game){
   const key=g.node+g.phase
@@ -125,8 +133,19 @@ function frame(now:number){
     const ms=Math.max(0,now-last)
     renderer.adapt(ms)
     carry+=Math.min(.125,ms/1000)*HZ
+    const previous=run.node
     while(carry>=1 && !run.finished){run.step();carry--}
-    draw(run)
+    if(run.node!==previous && run.node%3===0){
+      resetInputs()
+      paused=true
+      audio.stop()
+      chapter(run.node/3,()=>{
+        paused=false
+        last=performance.now()
+        if(document.hidden)pause()
+      })
+    }
+    if(!paused)draw(run)
     if(run.finished)finish(run)
   }else if(!el('home').hidden && !preferences.reduced)art(now)
   last=now
@@ -136,7 +155,7 @@ new ResizeObserver(()=>{
   const root=el('game')
   renderer?.size(root.clientWidth,root.clientHeight)
   effects.resize()
-  if(renderer&&game&&!loading)draw(game)
+  if(renderer&&game&&!loading&&!paused)draw(game)
 }).observe(el('game'))
 
 el('pause').onclick=pause
@@ -148,11 +167,12 @@ el('sound').onclick=()=>{
   refresh()
   if(preferences.sound){audio.unlock();audio.cue('button')}
 }
-deploy.onclick=start
+el('book').onclick=archive
+deploy.onclick=begin
 window.addEventListener('keydown',e=>{
   if(e.repeat||!el('overlay').hidden)return
   if(e.code==='Escape'||e.code==='KeyP')pause()
-  if(e.code==='Enter'&&!game && !(e.target instanceof HTMLButtonElement))void start()
+  if(e.code==='Enter'&&!game && !(e.target instanceof HTMLButtonElement))begin()
 })
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})

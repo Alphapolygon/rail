@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="game-release" content="crossroads">
+  <meta name="game-release" content="overdrive">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#070917">
   <meta name="description" content="Santa’s got a list and nine rounds. Take on dark elves in a Christmas arcade rail shooter.">
   <title>Crisis Vector • Operation Silent Night</title>
   <link rel="icon" href="/mark.svg">
   <link rel="preload" href="/santa.webp" as="image">
+  <link rel="prefetch" href="/comic-1.webp" as="image">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -21,6 +22,7 @@
         <div class="art"></div><canvas id="embers" width="360" height="640"></canvas>
         <header>
           <div class="best"><span data-icon="cup"></span>BEST <strong id="best">000000</strong></div>
+          <button class="icon" id="book" aria-label="Story so far" data-icon="book"></button>
           <button class="icon" id="sound" aria-label="Mute audio" data-icon="volume"></button>
           <button class="icon" id="settings" aria-label="Settings" data-icon="gear"></button>
         </header>

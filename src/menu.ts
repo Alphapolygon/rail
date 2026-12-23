@@ -28,11 +28,11 @@ export function help(close:()=>void){
   const items=[
     ['target','SHOOT FIRST','Tap or left-click dark elves. Aim for heads to deal double damage. Chain kills without missing for up to 5× points.'],
     ['down','DUCK TO RELOAD','Hold the bottom pedal, Space or right-click. Your pistol refills in cover. Release to fire again.'],
-    ['bolt','RED SIGHT = DANGER','Drop the shooter or duck before the ring runs out. Shoot grenades in midair. Break glass to hit snipers.'],
+    ['bolt','RED SIGHT = DANGER','Drop the shooter or duck before the ring runs out. Duck on the blue DUCK! cue to reflect a shot for +750. Blast gingerbread rushers and shoot grenades in midair. Break glass to hit snipers.'],
     ['shield','HIT THEM WHERE IT HURTS','Aim above shields. Shoot drums and hanging lights. Grab weapon drops, then switch in cover with the badge, wheel or keys 1–4.']
   ]
   panel('HOW TO PLAY',items.map(([ico,title,text])=>'<div class="hint '+(ico==='bolt'?'danger':'')+'">'+icon(ico)+'<p><strong>'+title+'</strong>'+text+'</p></div>').join('')+
-    '<p>Krampus stole your sleigh. Fight through nine stops to get it back. Each clear adds 15 seconds. Shoot all three flying gifts on a walk for a shield that blocks one hit. Gift shots are free.</p><p>Find a snowman at each stop. Every third one restores a heart or gives extra points. At forks, tap left for rockets or right to fight two extra elves for 5,000 points.</p><button class="primary" id="done">GOT IT</button>',close)
+    '<p>Krampus made off with Holly and your sleigh. Fight through nine stops. Each clear adds 15 seconds. Shoot all three flying gifts on a walk for a shield that blocks one hit. Gift shots are free.</p><p>Find a snowman at each stop. Every third one restores a heart or gives extra points. At forks, tap left for rockets or right to fight two extra elves for 5,000 points.</p><button class="primary" id="done">GOT IT</button>',close)
   el('done').onclick=close
 }
 export function pauseMenu(resume:()=>void,quit:()=>void,refresh:()=>void){

@@ -298,3 +298,34 @@ test('snowman hunt grants one reward per stop and restores a missing life every 
     assert.equal(Game.replay(all.inputs)?.score,all.score)
   }
 })
+test('a late duck reflects one live shot, early cover stays defensive',()=>{
+  for(const late of [false,true]){
+    const {g,cues}=live()
+    while(!cues.some(e=>e.cue==='alarm') && g.elapsed<580)g.step()
+    const gunner=g.enemies.find(e=>e.frame===3 && e.crisis)!
+    if(late)advance(g,gunner.stateTime-24)
+    g.input(Action.Cover)
+    advance(g,gunner.stateTime)
+    assert.equal(g.lives,3)
+    assert.equal(g.parries,Number(late))
+    assert.equal(gunner.hp===0,late)
+    assert.equal(cues.filter(e=>e.cue==='parry').length,Number(late))
+    advance(g,500)
+    assert.equal(g.parries,Number(late))
+  }
+})
+
+test('gingerbread runs toward Santa, previous score tickets keep their original waves',()=>{
+  const g=new Game()
+  g.node=2
+  advance(g,g.transitTime+125)
+  const cookie=g.enemies.find(e=>e.kind==='cookie')!
+  const start=cookie.d
+  advance(g,145)
+  assert.ok(start>6 && cookie.d<3.3)
+  const old=play(false,35,4,true,1,true)
+  assert.equal(old.phase,'victory')
+  assert.equal(old.score,484200)
+  assert.equal(Game.replay(old.inputs,4)?.score,old.score)
+  assert.ok(play(false,35,5,true,1,true).kills>=old.kills+10)
+})

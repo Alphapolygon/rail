@@ -55,7 +55,7 @@ class SpriteBatch {
     const u=mix(uv().x,float(1).sub(uv().x),step(frames.y,0))
     const standard=vec2(frames.x.add(u).div(8),float(13).sub(frames.z).add(uv().y).div(14))
     const bossUV=vec2(fract(frames.x.div(4)).add(u.div(4)),float(1).sub(floor(frames.x.div(4))).add(uv().y).div(7))
-    const isBoss=step(4.5,frames.z).sub(step(5.5,frames.z))
+    const isBoss=step(13.5,frames.z)
     const sample=texture(this.sheet,mix(standard,bossUV,isBoss))
     const depth=positionView.z.negate()
     const strength=floor(clamp(effects.z.sub(depth.mul(.018)).add(flash),.35,1.3).mul(32)).div(32)
@@ -152,7 +152,7 @@ class SpriteBatch {
       // Only yaw around the up axis. The feet stay planted on high decks.
       const yaw=Math.atan2(cam.position.x-e.x,cam.position.z+this.origin+e.d)
       this.draw(e.x,e.y+.018,e.d-.35*k,1.4*k,.83*k,6,6,1,fade,0,0,1,0,true)
-      this.draw(e.x,e.y,e.d,2*k,2*k,e.frame,roles.indexOf(e.kind),e.flip,fade,e.flash/8,+e.crisis,1.28,yaw)
+      this.draw(e.x,e.y,e.d,2*k,2*k,e.frame,e.kind==='boss'?14:roles.indexOf(e.kind),e.flip,fade,e.flash/8,+e.crisis,1.28,yaw)
       if(e.kind==='boss' && e.hp>0){
         for(let i=0;i<2;i++){
           if(e.launchers[i])this.draw(e.x+armX(i),e.y+armY-.49,e.d-.1,.94,1,5,6)

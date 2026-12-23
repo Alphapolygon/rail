@@ -20,6 +20,8 @@ const dark='#07091e',white='#fffcdf',gold='#ffc42f',red='#ff3026',aqua='#60efff'
 const redCues: Cue[]=['enemy','ouch','blocked']
 const impacts:Cue[]=['bang','gun','pellet','blast']
 const colors:Partial<Record<Cue,string[]>>={
+  crumble:['#ad561f','#e8943c','#ffecad','#d5293c','#9cdd2a'],
+  parry:[white,aqua,gold],
   parcel:[gold,white,'#ff4245',aqua,'#6cff88'],
   guard:[aqua,white,gold,'#49fedd'],
   save:[aqua,white,'#589cfb'],
@@ -74,6 +76,7 @@ export class Effects {
   private lethal=false
   private chainTick=-999
   private chain=0
+  private parryTick=-999
   private shieldHit=-999
   private lastShot=-999
   private firedGun=0
@@ -91,7 +94,7 @@ export class Effects {
     this.pieces=[]
   }
   reset(){
-    this.hitTick=this.chainTick=this.shieldHit=this.lastShot=this.lastLine=this.blast=-999
+    this.hitTick=this.chainTick=this.parryTick=this.shieldHit=this.lastShot=this.lastLine=this.blast=-999
     this.text=''
     this.pieces=[]
   }
@@ -114,7 +117,8 @@ export class Effects {
       this.serial[quip]=(index+1)%lines[quip].length
     }
     if(cue==='save')this.shieldHit=tick
-    if(cue==='kill'||cue==='counter'||cue==='hit'){
+    if(cue==='parry')this.parryTick=tick
+    if(cue==='kill'||cue==='counter'||cue==='hit'||cue==='crumble'){
       this.hitTick=tick
       this.lethal=cue!=='hit'
       if(this.lethal){
@@ -199,7 +203,15 @@ export class Effects {
         this.circle(x,y,16+age*2,color,5)
         this.circle(x,y,11+age*2,white,2)
       }
-    }else if(cue==='kill'||cue==='counter'){
+    }else if(cue==='swipe'){
+      if(age<32){
+        c.globalAlpha=1-age/32
+        const a=age*.08
+        this.circle(x+66,y-48,98,dark,17,1.3+a,2.4+a)
+        this.circle(x+66,y-48,98,red,13,1.3+a,2.4+a)
+        this.circle(x+66,y-48,95,white,5,1.38+a,2.34+a)
+      }
+    }else if(cue==='kill'||cue==='counter'||cue==='crumble'){
       if(age<19){
         c.globalAlpha=1-age/19
         c.save();c.translate(x,y)
@@ -237,7 +249,7 @@ export class Effects {
     if(palette){
       const rand=randomSequence(seed)
       const water=cue==='water'
-      const len=water?80:cue==='explode'?64:cue==='glass'||cue==='guard'||cue==='parcel'?46:18
+      const len=water?80:cue==='explode'||cue==='crumble'?64:cue==='glass'||cue==='guard'||cue==='parcel'?46:18
       const k=water?t:age/(cue==='explode'?82:48)
       c.globalAlpha=Math.max(0,1-k*k)
       if(k<1)for(let i=0;i<len;i++){
@@ -245,7 +257,7 @@ export class Effects {
         const rx=(rand()-.5)*f*(water?76:len*6)
         const height=water?430:rand()*220
         const ry=-height*f+(water?320:220)*f*f
-        const size=Math.floor(rand()*5)+2
+        const size=Math.floor(rand()*(cue==='crumble'?11:5))+2
         this.rect(x+rx,y+ry,size,water||cue==='glass'?size*2:size,palette[i%3])
       }
     }
@@ -254,7 +266,7 @@ export class Effects {
       c.globalAlpha=Math.min(1,Math.max(0,(1-n)*4))
       const half=Math.min(144,label.length*6.4)
       this.textAt(label,Math.max(half+7,Math.min(W-half-7,x)),Math.max(this.H*.185,y-61-n*38),
-        cue==='ouch'?40:23,redCues.includes(cue)?'#ff7557':cue==='pickup'||cue==='guard'||cue==='save'?aqua:gold,2*half)
+        cue==='ouch'?40:23,redCues.includes(cue)?'#ff7557':cue==='pickup'||cue==='guard'||cue==='save'||cue==='parry'?aqua:gold,2*half)
     }
     c.globalAlpha=1
   }
@@ -281,7 +293,11 @@ export class Effects {
         this.cross(x,y,r,red,5)
         this.circle(x,y,r-4,white,3,-Math.PI/2,Math.PI*(2*e.stateTime/(84-game.node*3)-.5))
         this.rect(x-r*.32,y-3,r*.64,6,'#fff7bd')
-        this.textAt('!',x,y-r-15,30,'#ff3c28')
+        const reflect=e.stateTime<=42 && e.stateTime>=9 && !game.duck && game.cover<.25
+        if(reflect){
+          this.circle(x,y,r+2,aqua,4)
+          this.textAt('DUCK!',x,y-r-18,24,aqua)
+        }else this.textAt('!',x,y-r-15,30,'#ff3c28')
       }
     }
     for(const p of game.pickups){
@@ -436,6 +452,20 @@ export class Effects {
       g.addColorStop(0,'#00000000');g.addColorStop(1,saved?'#31d8ffff':'#ff1515d9')
       c.fillStyle=g;c.fillRect(0,0,W,this.H)
       c.globalAlpha=1
+    }
+    const parryAge=game.tick-this.parryTick
+    if(parryAge<53){
+      c.save()
+      c.globalAlpha=(1-parryAge/53)*.89
+      const y=this.H*.48
+      this.halo(W/2,y,175,aqua)
+      this.rect(0,y-3,W,6,aqua)
+      this.rect(0,y-1,W,2,white)
+      if(!reduced){
+        this.circle(W/2,y,66+parryAge*6,aqua,4)
+        this.circle(W/2,y,53+parryAge*6,white,2)
+      }
+      c.restore()
     }
     const rewardAge=game.tick-this.chainTick
     if(this.chain>=2&&rewardAge<105){

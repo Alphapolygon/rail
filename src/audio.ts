@@ -64,6 +64,19 @@ export class AudioEngine {
     if(!this.ctx || !this.on)return
     const tone=this.tone.bind(this),hiss=this.hiss.bind(this)
     switch(name){
+      case 'parry':
+        hiss(6100,.27,.39,0,'bandpass')
+        tone(410,1800,.13,.3,'triangle')
+        this.bell(1480,.06);this.bell(2217,.126)
+        break
+      case 'swipe':
+        hiss(2800,.22,.46)
+        tone(370,74,.21,.23,'triangle')
+        break
+      case 'crumble':
+        for(let i=0;i<6;i++)hiss(800+i*330,.12,.19,.021*i)
+        tone(890,175,.12,.24,'triangle')
+        break
       case 'parcel':
         this.bell(988,0);this.bell(1319,.08)
         break

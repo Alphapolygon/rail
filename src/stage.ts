@@ -1,9 +1,9 @@
-export type Kind = 'trooper' | 'marksman' | 'shield' | 'heavy' | 'grenadier' | 'boss'
+export type Kind = 'trooper' | 'marksman' | 'shield' | 'heavy' | 'grenadier' | 'cookie' | 'boss'
 export type PropKind = 'drum' | 'hydrant' | 'lamp' | 'glass' | 'wall'
 export const guns = ['PISTOL', 'SMG', 'SHOTGUN', 'LAUNCHER']
 export const capacities = [9,30,6,3]
-export const hp: Record<Kind,number> = {trooper:1, marksman:1, heavy:3, grenadier:2, shield:2, boss:25}
-export const points: Record<Kind,number> = {trooper:500, marksman:800, heavy:1500, grenadier:1000, shield:1000, boss:10000}
+export const hp: Record<Kind,number> = {trooper:1, marksman:1, heavy:3, grenadier:2, shield:2, cookie:2, boss:25}
+export const points: Record<Kind,number> = {trooper:500, marksman:800, heavy:1500, grenadier:1000, shield:1000, cookie:1250, boss:10000}
 export const district = ['Tinsel Town','The Workshop','Sleighport Roof']
 
 // Each row runs left to right. The back two ranks stand on raised decks.
@@ -52,7 +52,7 @@ export interface Encounter {
 export const stage:Encounter[] = [
   {
     sign:'CINEMA', joke:'NOW PLAYING: JINGLE HELL',
-    arrival:"Krampus stole my damn sleigh.", clear:"So much for a silent night.",
+    arrival:"Holly, hang on. I'm right behind you.", clear:"So much for a silent night.",
     props:[drum(1),water(-1)], drop:1,
     waves:[
       [['trooper',0],['trooper',5,.22],['trooper',7,.5]],
@@ -129,7 +129,7 @@ export const stage:Encounter[] = [
   },
   {
     sign:'KRAMPUS', joke:'SLEIGH THEFT IS A FELONY',
-    arrival:"Nice horns. Where's my ride?", clear:"Sleigh recovered. Pants still missing.",
+    arrival:"Nice horns. Where's Holly?", clear:"Hey, Holly! Nice parking job.",
     props:[drum(-1),drum(1)], drop:3,
     waves:[[['boss',4]]]
   }
@@ -157,3 +157,7 @@ export function routeEnemies(wave:Spawn[]):Spawn[]{
   const low=open.find(slot=>slot!==high)!
   return [['heavy',low,.52],['marksman',high,1.08]]
 }
+
+// Surprise rushes are deliberately separated by ordinary waves. The
+// runner starts on the floor and closes the distance, ignoring side lanes.
+export const rushes:number[][]=[[],[1],[0,2],[1],[2],[0,1],[2],[0,2],[]]

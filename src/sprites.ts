@@ -1,7 +1,7 @@
 import type { Kind, PropKind } from './stage'
 import { randomSequence } from './textures'
-import { elves,krampus,landmarks } from './art'
-export const roles:Kind[]=['trooper','marksman','heavy','shield','grenadier','boss']
+import { elves,krampus,landmarks,cookie } from './art'
+export const roles:Kind[]=['trooper','marksman','heavy','shield','grenadier','cookie','boss']
 export const props:PropKind[]=['drum','hydrant','glass','wall','lamp']
 
 type Pen = ReturnType<typeof pen>
@@ -259,6 +259,10 @@ export function spriteSheet(){
   const c=canvas.getContext('2d',{willReadFrequently:true})!
   const p=pen(c)
   for(let i=0;i<5;i++)characterStrip(c,p,i)
+  const w=cookie.naturalWidth/4,h=cookie.naturalHeight/2
+  for(let i=0;i<8;i++){
+    c.drawImage(cookie,(i%4)*w,Math.floor(i/4)*h,w,h,128*i,640,128,128)
+  }
   // Trim the irregular prop sheet to independent cells. These share the
   // same instanced draw as enemies, including occlusion by balconies.
   const scenery=[

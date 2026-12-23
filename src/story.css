@@ -1,0 +1,39 @@
+#panel:has(.comic) {
+  height:100%; max-height:100%; width:100%; padding:0; border:0; box-shadow:none;
+  background:radial-gradient(#303558 1px,transparent 1.3px) 0 0/5px 5px,linear-gradient(150deg,#1d2341,#0a0c1a 72%);
+}
+#panel:has(.comic) h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+#panel:has(.comic) #close { top:var(--top); right:4cqw; z-index:2; height:min(8cqw,4.7cqh) }
+.comic {
+  height:100%; width:min(100%,52.3cqh); align-self:center; container-type:inline-size; display:grid; overflow:hidden;
+  grid-template-rows:auto auto 1fr 1fr auto; align-items:center;
+  gap:min(1.17cqh,2.4cqw); padding:var(--top) min(3.2cqw,1.9cqh) var(--bottom);
+}
+.comic:has(.storyNote) { grid-template-rows:auto auto 1fr 1fr auto auto }
+.comic h3 {
+  color:#ffdd5e; font-weight:800; letter-spacing:-.3cqw; transform:skew(-12deg,-2deg);
+  text-transform:uppercase; line-height:1; font-size:min(9.15cqw,5.1cqh); margin:0;
+  text-shadow:.35cqw .57cqw #f5491f,.68cqw 1cqw #080514;
+}
+.issue { font-size:3.18cqw; color:var(--white); font-weight:800; letter-spacing:.25cqw }
+.issue span { background:#e53e21; padding:.28em .68em .18em; display:inline-block; transform:skewX(-11deg); margin-right:1em }
+.comic figure {
+  margin:0; height:100%; min-height:0; display:flex; flex-direction:column; position:relative;
+  border:.56cqw solid #fff3cc; box-shadow:0 .9cqw #000818; background:#fff3cc;
+}
+.comic figure>div { flex:1; position:relative; overflow:hidden; container-type:size; background-color:#101830; border-bottom:.6cqw solid #100c23 }
+.comic figure>div::before {
+  content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:max(100%,150cqh); aspect-ratio:3/2;
+  background:var(--frame) var(--origin) / 201% 202% no-repeat;
+}
+.comic figcaption { padding:1.55cqw 2cqw; color:#141024; background:#fff3ce; font-weight:800; line-height:1.21; font-size:min(4.14cqw,2.22cqh) }
+.comic figcaption b { display:inline-block; background:#161930; color:#fff; font-weight:800; font-size:.84em; text-transform:uppercase; letter-spacing:.06em; transform:skewX(-8deg); padding:.15em .47em .06em; margin-right:.25em }
+.comic figure:nth-of-type(2) b { background:#bc2817 }
+#panel .comic .primary { flex:1.58; height:min(13cqw,7.15cqh) }
+.comic button { font-size:3.33cqw; height:min(12cqw,6.6cqh) }
+.storyNote { text-align:center; font:700 2.8cqw var(--mono); letter-spacing:.23cqw; color:#c0cae6 }
+@media (max-aspect-ratio: 1/2) {
+  .comic { padding:calc(var(--top) + 2cqh) 3.2cqw calc(var(--bottom) + 2cqh); gap:1.7cqh }
+  .comic figcaption { font-size:4.15cqw; padding:2cqw }
+}

@@ -6,11 +6,12 @@ function sprite(path:string){
   return image
 }
 export const horizon=sprite('horizon.webp')
+export const cookie=sprite('cookie.webp')
 export const landmarks=sprite('landmarks.webp')
 export const krampus=sprite('krampus.webp')
 export const elves=sprite('elves.webp')
 export const hands=sprite('hands.webp')
 export const magazine=sprite('magazine.webp')
 export async function ready(){
-  await Promise.all([landmarks.decode(),horizon.decode(),elves.decode(),krampus.decode(),hands.decode(),magazine.decode()])
+  await Promise.all([cookie.decode(),landmarks.decode(),horizon.decode(),elves.decode(),krampus.decode(),hands.decode(),magazine.decode()])
 }

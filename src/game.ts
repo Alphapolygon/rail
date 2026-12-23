@@ -1,15 +1,15 @@
-import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, crossingTicks, lockTick, routeEnemies, type Spawn} from './stage'
+import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, crossingTicks, lockTick, routeEnemies, rushes, type Spawn} from './stage'
 import {armX, armY, distance, headY, project, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
 import {taggedGift} from './gifts'
 import type {Quip} from './quips'
 
 export const HZ=120
-export const version=4
+export const version=5
 export const maxTicks=HZ*330
 export type Phase='transit'|'advance'|'combat'|'clear'|'over'|'victory'
 export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun, Route }
 export type Input = [number,Action,...number[]]
-export type Cue='parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
+export type Cue='crumble'|'parry'|'swipe'|'parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
 export type Effect = {
   cue:Cue
   at?:Body
@@ -40,6 +40,8 @@ export class Game {
   shots=0
   hits=0
   counters=0
+  parries=0
+  private coverTick=-999
   snowmen=0
   snowman?:Body
   route=0
@@ -120,7 +122,7 @@ export class Game {
     this.enemies.push({
       ...slot,x:startX,y:boss?0:slot.y, d:boss?7.34:slot.d,
       kind, flip, hp:hp[kind], age:0, stateTime:boss?42:kind==='heavy'?115:80,
-      startX,endX,frame:0,scale:boss?2:kind==='heavy'?1.17:1,
+      startX,endX,frame:0,scale:boss?2:kind==='heavy'?1.17:kind==='cookie'?.87:1,
       delay:Math.round(delay*HZ), cycle:0,crisis:false,flash:0,burst:0,launchers:boss?[3,3]:[]
     })
   }
@@ -133,6 +135,9 @@ export class Game {
       if(open!==undefined)this.snowman={...lanes[open],d:10.54}
     }
     if(this.route===1 && this.wave===2)routeEnemies(wave).forEach(def=>this.spawn(def))
+    if(this.rules>=5 && rushes[this.node]?.includes(this.wave)){
+      this.spawn(['cookie',1,.84])
+    }
   }
   input(action:Action,...args:number[]){
     if(this.finished) return
@@ -184,6 +189,7 @@ export class Game {
       case Action.Cover:
         if(this.duck) return false
         this.duck=true
+        this.coverTick=this.cover<.25?this.tick:-999
         this.aim=null
         return true
       case Action.Rise:
@@ -381,10 +387,24 @@ export class Game {
     const reward=points[e.kind]*this.combo+(counter?1000:0)
     this.score+=reward
     if(counter) this.counters++
-    this.emit({cue:counter?'counter':'kill',at,
+    this.emit({cue:e.kind==='cookie'?'crumble':counter?'counter':'kill',at,
       label:(counter?'COUNTER ':head?'HEADSHOT ':'')+'+'+(reward+(head?500:0)),
-      quip:counter?'counter':this.combo===5?'combo':head?'head':undefined})
+      quip:e.kind==='cookie'?'cookie':counter?'counter':this.combo===5?'combo':head?'head':undefined})
     if(e.kind==='heavy') this.drop(e)
+  }
+  private parry(e:Enemy){
+    if(this.rules<5 || !this.protected || this.tick-this.coverTick>42)return false
+    this.coverTick=-999
+    this.parries++
+    this.score+=750
+    this.emit({cue:'parry',label:'REFLECT +750',quip:'parry'})
+    this.wound(e,e.kind==='boss'?4:3,false)
+    if(e.hp>0){
+      e.crisis=false
+      e.burst=0
+      pose(e,5,25)
+    }
+    return true
   }
   private hurtPlayer(timeout=false){
     if(!timeout && (this.protected || this.hurt)) return
@@ -423,6 +443,18 @@ export class Game {
     if(e.delay>0){e.delay--;return}
     e.age++
     if(e.flash) e.flash--
+    if(e.kind==='cookie' && (e.frame===0||e.frame===1)){
+      const t=Math.min(1,e.age/168)
+      e.d=7.6-4.34*t
+      e.x=e.flip*(.26+.73*Math.sin(2.15*Math.PI*t))*(1-.59*t)
+      e.y=Math.abs(Math.sin(e.age*Math.PI/14))*.085
+      e.frame=Math.floor(e.age/14)%2
+      if(t===1){
+        e.y=0
+        pose(e,2,12)
+      }
+      return
+    }
     if(e.frame<2){
       const t=Math.max(0,1-e.stateTime/(e.kind==='heavy'?115:80))
       e.frame=Math.floor(e.age/17)%2
@@ -460,7 +492,8 @@ export class Game {
         e.cycle++
         if(e.kind==='grenadier') this.lob(e)
         else {
-          this.emit({cue:'enemy',at:{...e,y:e.y+headY(e)-.36*e.scale}})
+          if(live && this.parry(e))return
+          this.emit({cue:e.kind==='cookie'?'swipe':'enemy',at:{...e,y:e.y+headY(e)-.36*e.scale}})
           if(live) this.hurtPlayer()
           if(boss && e.burst===0){
             const i=e.cycle%2
@@ -481,7 +514,10 @@ export class Game {
           pose(e,2,e.kind==='boss'?86-this.bossPhase*24:e.kind==='grenadier'?245:155-this.node*6)
         }
         break
-      case 5: pose(e,2,75); break
+      case 5:
+        if(e.kind==='cookie' && e.age<168)pose(e,0,1)
+        else pose(e,2,75)
+        break
       case 6: pose(e,7,48); break
     }
   }

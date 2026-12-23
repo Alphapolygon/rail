@@ -69,7 +69,7 @@ export function hud(g:Game,toggle:boolean){
     mode='wait'
     title=g.node===8?'KRAMPUS':stop===1?district[area-1]:g.level.sign
     subtitle=g.node===8?'FINAL BOSS':'AREA '+pad(area)+' / '+pad(stop)
-    detail=g.node===8?'TAKE BACK YOUR SLEIGH':g.level.waves.length+' WAVES'
+    detail=g.node===8?'GET HOLLY OUT OF HERE':g.level.waves.length+' WAVES'
   }else if(g.phase==='clear'){
     mode='clear';title='CLEAR!'
     detail=g.node===8?'KRAMPUS IS DOWN':g.route===1?'BOUNTY!   /   +6,000 PTS':'+15 SEC   /   +1,000 PTS'
