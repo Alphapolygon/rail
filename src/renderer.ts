@@ -73,14 +73,27 @@ class SpriteBatch {
     this.mesh.count=0
     const side=game.node%2?1:-1
     for(const s of [-1,1]){
-      if(game.node<6)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
+      if(game.node<3)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
       this.draw(s*3.23,1.85,9.34,.72,.72,1,7)
-      this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
+      if(game.node<3||game.node>=6)this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
       if(game.node>=6)this.draw(3.88*s,3.98,12.11,2.14,3.8,0,7)
     }
-    if(game.node<6){
+    if(game.node<3){
       this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
       this.draw(0,1.65,9.62,7.88,1.1,2,7)
+    }else if(game.node<6){
+      for(let j=0;j<7;j++){
+        const x=((j*1.72+game.tick*.008)%12.04)-6.02
+        this.draw(x,6.39,11.24,1,1.14,6+j%2,7)
+      }
+      for(let i=0;i<3;i++){
+        this.draw((i-1)*3.02,4.52,14.48,2.08,2.08,5,7)
+        this.obj.rotateZ(game.tick*(i%2?.005:-.005))
+        this.obj.translateY(-1.04)
+        this.obj.position.y+=1.04
+        this.obj.updateMatrix()
+        this.mesh.setMatrixAt(this.mesh.count-1,this.obj.matrix)
+      }
     }else if(game.node===8)this.draw(-1.48,4.01,11.44,2.45,1.92,4,7)
     for(const e of game.enemies){
       if(e.delay>0 || e.stateTime<=0)continue

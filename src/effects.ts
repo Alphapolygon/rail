@@ -353,7 +353,7 @@ export class Effects {
   draw(game:Game,banter:boolean,reduced:boolean){
     const c=this.c
     c.clearRect(0,0,W,this.H)
-    this.snow(game,reduced)
+    if(game.node<3||game.node>=6)this.snow(game,reduced)
     if(game.phase==='combat')this.targets(game)
     this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact'))
     for(const p of this.pieces)this.burst(p,game.tick)

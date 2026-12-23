@@ -180,6 +180,30 @@ function decorations(p:Pen,frame:number){
     poly(gold,0,20,11,20,21,33,41,33,50,23,61,23,59,27,51,27,43,37,19,37,9,24,0,24)
     r(snow,1,20,9,2);r(gold,9,49,37,3)
     r('#ffed9f',25,41,9,2);r('#ffed9f',28,38,3,8)
+  }else if(frame===5){
+    for(let j=-30;j<=30;j++){
+      for(let i=-30;i<=30;i++){
+        const l=Math.hypot(i,j),a=Math.atan2(j,i)
+        const end=26+(Math.cos(14*a)>0?4:0)
+        if(l>end || l>8 && l<18 && Math.sin(a*6)>.3)continue
+        r(l>end-2||l>16&&l<18||l>6&&l<9?ink:l>24||l<6?'#e4a241':l>21?'#fecf72':'#774032',i+32,j+32,1,1)
+      }
+    }
+    box('#68463a',29,29,6,6)
+  }else{
+    const wrap=frame===6?'#cb0b25':'#087b48',shine=frame===6?'#fa3d4d':'#3be497'
+    const ribbon=frame===6?'#ffcd30':'#ffaa31'
+    r(ink,31,0,3,25);r(silver,32,1,1,22)
+    box(steel,23,2,18,4);box(silver,26,6,12,4)
+    box(wrap,11,30,42,30)
+    box(shine,8,24,48,10)
+    for(let i=0;i<5;i++){
+      r(shine,13+rand(36),37+rand(20),2,2)
+    }
+    r(ribbon,27,24,9,36);r(snow,29,24,2,36)
+    r(ribbon,11,43,42,6);r(snow,11,44,42,1)
+    poly(ribbon,19,15,30,18,33,23,42,13,48,19,43,24,19,24,15,20)
+    r(snow,32,19,4,4)
   }
 }
 function characterStrip(c:CanvasRenderingContext2D,p:Pen,role:number){
