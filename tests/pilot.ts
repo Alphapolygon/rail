@@ -9,11 +9,12 @@ export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
   game.input(Action.Release)
 }
 
-export function play(touch=false,delay=32,rules?:number,collect=false){
+export function play(touch=false,delay=32,rules?:number,collect=false,route=0,hunt=false){
   const g=new Game(undefined,rules)
   let fire=0
   while(!g.finished && g.tick<maxTicks){
     g.step()
+    if(route && g.choosing && g.elapsed===114)g.input(Action.Route,route)
     if(collect && g.giftRun){
       const offset=g.elapsed-giftStart-71
       if(offset>=0 && offset%giftInterval===0 && offset/giftInterval<3){
@@ -27,7 +28,8 @@ export function play(touch=false,delay=32,rules?:number,collect=false){
     if(g.tick<fire ||g.duck ||g.cover>.2)continue
     const gate=g.props.find(p=>!p.destroyed && (p.kind==='wall'||p.kind==='glass'))
     const enemy=g.enemies.filter(e=>e.hp>0 && !e.delay && e.age>54).sort((a,b)=>+b.crisis-+a.crisis || a.d-b.d)[0]
-    if(g.grenades.length)shoot(g,g.grenades[0],0,0,touch)
+    if(hunt && g.snowman)shoot(g,g.snowman,.67,0,touch)
+    else if(g.grenades.length)shoot(g,g.grenades[0],0,0,touch)
     else if(gate)shoot(g,gate,gate.height/2,0,touch)
     else if(enemy){
       const i=enemy.launchers.findIndex(x=>x>0)

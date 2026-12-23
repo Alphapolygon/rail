@@ -120,3 +120,13 @@
 #banner.wait span { color:#e7eeff; font-size:3cqw; letter-spacing:.65cqw }
 #banner.wait small { display:flex; gap:2.5cqw; align-items:center; font-size:3.1cqw; color:var(--ice) }
 #banner.wait small:before,#banner.wait small:after { content:''; width:8cqw; height:.5cqw; background:currentColor; transform:skewX(-20deg) }
+#fork { position:absolute; top:36%; inset-inline:3%; display:flex; gap:4%; pointer-events:none; text-align:center; transform:skewY(-3deg) }
+.fork-card { flex:1; padding:3cqw 0; color:var(--ice); box-shadow:inset 0 0 8cqw #0695dc55,0 .8cqw 0 #020614; background:#05152fea; border:.45cqw solid currentColor; border-radius:.85cqw }
+.fork-card strong { display:block; font-size:7.15cqw; font-style:italic; letter-spacing:-.25cqw; text-shadow:0 .6cqw #052951; line-height:1.26 }
+.fork-card small { font-size:3.1cqw; letter-spacing:.37cqw; color:white }
+.fork-card span { font-size:3.35cqw; color:white }
+#bounty { color:var(--gold); box-shadow:inset 0 0 8cqw #db590155,0 .8cqw 0 #020614; background:#281326ee }
+#bounty strong { text-shadow:0 .6cqw #672b24 }
+.fork-time { position:absolute; top:112%; width:66%; left:17%; height:1.2cqw; background:#091431; box-shadow:0 0 0 .45cqw #0f1729 }
+.fork-time i { display:block; height:100%; background:#fff3cb; transform-origin:left }
+@media (pointer:coarse){.fork-card small { font-size:0 }.fork-card small:before { content:'TAP LEFT'; font-size:3.3cqw } #bounty small:before { content:'TAP RIGHT' }}

@@ -144,3 +144,16 @@ export function waveProps(node:number,wave:number){
   const side=(node+wave)%2?1:-1
   return wave===1?[drum(side),ceiling(-side)]:[water(side),drum(-side)]
 }
+
+// The last walk in a three-wave location splits beyond the catwalk.
+// One origin per arena keeps all hit tests in local combat coordinates.
+export const crossingSpan=29
+export const crossingTicks=660
+export const lockTick=285
+export const originAt=(leg:number)=>leg<2?leg*span:span+crossingSpan
+export function routeEnemies(wave:Spawn[]):Spawn[]{
+  const open=[4,7,3,8,1,6,5,2,0].filter(slot=>!wave.some(([,lane])=>lane===slot))
+  const high=open.find(slot=>slot>=6)??open[0]
+  const low=open.find(slot=>slot!==high)!
+  return [['heavy',low,.52],['marksman',high,1.08]]
+}

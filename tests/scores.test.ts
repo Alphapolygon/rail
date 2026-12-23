@@ -202,3 +202,15 @@ test('full perfect gift route grants the same rewards on the server',async t=>{
   assert.equal(result.data.score,run.score)
   assert.equal(result.data.cleared,9)
 })
+
+test('all five bounties and nine snowmen are verified from the input log',async t=>{
+  const {play}=service(t)
+  const run=pilot(false,35,undefined,true,1,true)
+  assert.equal(run.phase,'victory')
+  assert.equal(run.bounties,5)
+  assert.equal(run.snowmen,9)
+  const result=await play({version,name:'ICE',inputs:run.inputs})
+  assert.equal(result.status,200)
+  assert.equal(result.data.score,run.score)
+  assert.equal(result.data.kills,run.kills)
+})

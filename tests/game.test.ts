@@ -259,3 +259,42 @@ test('all flying targets fit a portrait tablet and remain visually separated',()
     }
   }
 })
+
+test('safe and risky crossings are distinct, replayable and never double count a choice',()=>{
+  const safe=play(true,35,undefined,true,-1)
+  const risky=play(false,35,undefined,true,1)
+  for(const g of [safe,risky]){
+    assert.equal(g.phase,'victory')
+    const choices=g.inputs.filter(e=>e[1]===Action.Route)
+    assert.equal(choices.length,5)
+    assert.equal(Game.replay(g.inputs)?.score,g.score)
+    const replacement=g.inputs.flatMap(e=>e===choices[0]?[e,e]:[e])
+    assert.equal(Game.replay(replacement),null)
+    assert.equal(Game.replay(g.inputs,3),null)
+  }
+  assert.equal(safe.bounties,0)
+  assert.equal(risky.bounties,5)
+  assert.ok(risky.kills>=safe.kills+9)
+  assert.equal(play(true,35,undefined,true).score,safe.score)
+})
+
+test('snowman hunt grants one reward per stop and restores a missing life every third hit',()=>{
+  const {g}=live()
+  g.lives=2
+  g.snowmen=2
+  const secret=g.snowman!
+  shoot(g,secret,.67)
+  assert.equal(g.lives,3)
+  assert.equal(g.snowmen,3)
+  assert.equal(g.snowman,undefined)
+  advance(g,20)
+  shoot(g,secret,.67)
+  assert.equal(g.snowmen,3)
+  for(const touch of [false,true]){
+    // 36 ticks lines up with the launcher's 72-tick cycle.
+    const all=play(touch,36,undefined,true,-1,true)
+    assert.equal(all.snowmen,9)
+    assert.equal(all.phase,'victory')
+    assert.equal(Game.replay(all.inputs)?.score,all.score)
+  }
+})

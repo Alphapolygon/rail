@@ -32,7 +32,7 @@ export function help(close:()=>void){
     ['shield','HIT THEM WHERE IT HURTS','Aim above shields. Shoot drums and hanging lights. Grab weapon drops, then switch in cover with the badge, wheel or keys 1–4.']
   ]
   panel('HOW TO PLAY',items.map(([ico,title,text])=>'<div class="hint '+(ico==='bolt'?'danger':'')+'">'+icon(ico)+'<p><strong>'+title+'</strong>'+text+'</p></div>').join('')+
-    '<p>Krampus stole your sleigh. Fight through nine stops to get it back. Each clear adds 15 seconds. Shoot all three flying gifts on a walk for a shield that blocks one hit. Gift shots use no ammo.</p><button class="primary" id="done">GOT IT</button>',close)
+    '<p>Krampus stole your sleigh. Fight through nine stops to get it back. Each clear adds 15 seconds. Shoot all three flying gifts on a walk for a shield that blocks one hit. Gift shots are free.</p><p>Find a snowman at each stop. Every third one restores a heart or gives extra points. At forks, tap left for rockets or right to fight two extra elves for 5,000 points.</p><button class="primary" id="done">GOT IT</button>',close)
   el('done').onclick=close
 }
 export function pauseMenu(resume:()=>void,quit:()=>void,refresh:()=>void){

@@ -1,6 +1,6 @@
 import {Game, HZ} from './game'
 import {icon} from './icons'
-import {capacities,district,guns} from './stage'
+import {capacities,district,guns,lockTick} from './stage'
 import './hud.css'
 
 export const el=(id:string)=>document.getElementById(id)!
@@ -54,9 +54,16 @@ export function hud(g:Game,toggle:boolean){
   const pedal=el('pedal')
   pedal.classList.toggle('need',!n && !g.duck)
   pedal.classList.toggle('covered',g.duck)
+  const fork=el('fork')
+  fork.hidden=!g.choosing
+  if(g.choosing)fork.querySelector<HTMLElement>('i')!.style.transform='scaleX('+((lockTick-g.elapsed)/(lockTick-18))+')'
   const moving=g.phase==='advance'
   pedal.classList.toggle('walking',moving||g.phase==='transit')
-  set('pedalText',g.phase==='transit'?'GET READY':moving?'MOVING TO WAVE '+(g.wave+2)+' / '+g.level.waves.length:!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE')
+  let prompt=!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE'
+  if(g.phase==='transit')prompt='GET READY'
+  if(moving)prompt='MOVING TO WAVE '+(g.wave+2)+' / '+g.level.waves.length
+  if(g.crossing)prompt=g.route===1?'BOUNTY • CLEAR FOR +5,000':g.route===-1?'ARMORY • LAUNCHER':'PICK A PATH'
+  set('pedalText',prompt)
   let mode='',title='',subtitle='',detail=''
   if(g.phase==='transit'){
     mode='wait'
@@ -65,7 +72,7 @@ export function hud(g:Game,toggle:boolean){
     detail=g.node===8?'TAKE BACK YOUR SLEIGH':g.level.waves.length+' WAVES'
   }else if(g.phase==='clear'){
     mode='clear';title='CLEAR!'
-    detail=g.node===8?'KRAMPUS IS DOWN':'+15 SEC   /   +1,000 PTS'
+    detail=g.node===8?'KRAMPUS IS DOWN':g.route===1?'BOUNTY!   /   +6,000 PTS':'+15 SEC   /   +1,000 PTS'
   }else if(g.elapsed<66 && g.phase==='combat'){
     mode='action';title='ACTION!'
   }else if(!moving && !n && !g.duck && !g.reloading){

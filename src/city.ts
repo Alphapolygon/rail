@@ -1,13 +1,14 @@
 import * as T from 'three/webgpu'
-import {atlasWidth, randomSequence, tiles, type Tile} from './textures'
+import {randomSequence} from './textures'
+import {atlasWidth,tiles,type Tile} from './atlas'
 
-import {span,stage} from './stage'
+import {span,stage,originAt} from './stage'
 
 // Build one indexed mesh, including roofs, signs and fire escapes. Geometry
 // uses positive depth for the level designer and negative Z on the GPU.
 export function city(node:number){
   const last=stage[node].waves.length-1
-  let origin=last*span
+  let origin=originAt(last)
   const destination:Tile=last===2?'third':last===1?'second':'sign'
   const positions:number[]=[], coords:number[]=[], faces:number[]=[], maps:number[]=[], lights:number[]=[]
   const random=randomSequence(node+426)
@@ -50,10 +51,11 @@ export function city(node:number){
       front('pink',x,h+1.9,d+.5,.11,.14)
     }
   }
+  const approach=last===2?-2:-8
   function roof(){
     // The sleigh terminal opens up to the sky on all sides. A lower
     // maintenance deck sits below a suspended runway for the snipers.
-    top('floor',0,0,-8,12,16,1.08)
+    top('floor',0,0,approach,12,8-approach,1.08)
     top('roof',0,.006,-4,4.2,12,1.02,4,10)
     for(let i=0;i<8;i++){
       for(const s of [-1,1]){
@@ -120,8 +122,8 @@ export function city(node:number){
     // with an overhead sorting gantry instead of a cinema frontage.
     const glow:Tile=node===3?'green':node===4?'pink':'gold'
     const trim:Tile=node===3?'candy':'caution'
-    top('metal',0,0,-8,14,16,1.05,9,16)
-    top('roof',0,.01,-8,2.4,16,1.04,1,16)
+    top('metal',0,0,approach,14,8-approach,1.05,9,8-approach)
+    top('roof',0,.01,approach,2.4,8-approach,1.04,1,8-approach)
     for(const s of [-1,1]){
       top(trim,s*1.46,.014,-6,.245,14,.91,1,38)
       top('black',s*1.77,.013,-6,.26,14)
@@ -224,7 +226,7 @@ export function city(node:number){
     }
 
     // Raised service bay and its shop doors.
-    top('floor',0,0,-8,12,16.1,1.18)
+    top('floor',0,0,approach,12,8.1-approach,1.18)
     box('concrete',0,0,7.85,11,.64,9,.93,10,1,.55)
     box('snow',0,.56,7.82,11,.1,.1,1.27,10)
     for(const x of [-3.1,-.62,1.86])front('caution',x,.13,7.83,1.24,.36,.95,2)
@@ -298,7 +300,7 @@ export function city(node:number){
       front(s===side?'ad':'poster',s*3.91,.84,7.95,1.36,1.95)
       // Reflected strip lights, curb, stacked freight and a fire-escape ladder.
       top('stripe',s*1.72,.004,-3,.072,10.55,1.1,1,12)
-      box('snow',s*2.72,0,-5,1,.18,12.86,1)
+      box('snow',s*2.72,0,-2,1,.18,9.86,1)
       for(let i=0;i<5;i++)box('metal',s*2.19,0,i*1.55,.1,.15,1.5)
       for(let i=0;i<(node%3)+1;i++){
         const y=.18+i*.81
@@ -339,8 +341,19 @@ export function city(node:number){
     const trim:Tile=indoor?'caution':'candy'
     const direction=(node+leg)%2?1:-1
     const start=leg?-2:-8
-    top(indoor?'metal':'floor',0,0,start,12,8-start,1.15,indoor?8:1,indoor?12:1)
-    if(indoor||sky)top('roof',0,.012,start,3,7.8-start,1,3,10)
+    top(indoor?'metal':sky?'frost':'floor',0,0,start,12,8-start,1.06,indoor?8:sky?6:1,indoor?12:sky?8:1)
+    if(indoor||sky)top(sky?'ice':'roof',0,.012,start,3,7.8-start,1,3,10)
+    if(indoor){
+      // Three different production lines. Light grates move past the
+      // player's feet as the track crosses the overhead sorting belt.
+      for(let j=0;j<20;j++){
+        const d=j*.46-1.6
+        top('steel',0,.018,d,2.4,.40,.8,2)
+        top(node===3?'green':node===4?'purple':'red',0,.021,d+.28,2.34,.026)
+        top('caution',-1.32,.022,d,.21,.46)
+        top('caution',1.32,.022,d,.21,.46)
+      }
+    }
     if(indoor){
       top('steel',0,9.44,-3,14,18.5,.85,10,14)
       for(let j=0;j<5;j++){
@@ -388,30 +401,80 @@ export function city(node:number){
         quad('steel',s*3.67,1.58,0,0,14,.08,0,1)
         box('tower',s*5.5,-5,12,2.2,9,3,1,1,2)
       }
-      for(let i=0;i<(node+leg)%3+1;i++){
+      for(let i=0;i<(indoor||node===2||sky?0:(node+leg)%2+1);i++){
         const y=.18+.79*i
         box(i%2?'bow':'gift',s*2.34,y,5.46,.8,.79,.79,1.15)
         if(!indoor)box('snow',s*2.34,y+.78,5.45,.81,.05,.81)
       }
-      box('metal',s*3.18,4.45,8.7,.58,3.5,.43)
-      front(s===direction?'hotel':'arrow',s*3.18,4.48,8.68,.54,3.39)
+      if(sky){
+        // Frosted approach lights with stacked beacons.
+        box('steel',s*3.35,.2,9.12,.13,7.01,.22)
+        box('ice',s*3.35,.1,9.02,.52,3.75,.39,1.1,1,5)
+        for(let i=0;i<5;i++){
+          front(i%2?'blue':'white',s*3.35,4.2+i*.55,9.06,.105,.32)
+        }
+        front('pink',s*3.35,7.17,9.01,.19,.16)
+      }else if(indoor){
+        box('metal',s*3.25,.25,8.94,.37,7.55,.47,.86,1,5)
+        for(let j=0;j<8;j++){
+          box('steel',s*3.25,j+.22,8.88,.5,.18,.56)
+          front(node===5?'red':'gold',s*3.25,j+.27,8.84,.43,.087)
+        }
+      }else{
+        box('metal',s*3.18,4.45,8.7,.58,3.5,.43)
+        front(s===direction?'hotel':'arrow',s*3.18,4.48,8.68,.54,3.39)
+      }
       front('caution',x,.13,7.82,2.42,.34,1,4)
-      box(wall,s*2.98,.64,11.44,2.92,3.29,1.68,1.07,3,3)
-      front('door',x,.67,11.39,1.93,2.46)
-      front(s===direction?'poster':'notice',x,1.52,11.36,.78,1.06)
+      if(sky){
+        box('ice',s*2.98,.64,11.44,2.92,1.29,1.68,1.07,3,2)
+        box('snow',s*2.98,1.9,11.32,3.06,.18,1.78,1,3)
+        front('blue',x,1.75,11.36,2.16,.06)
+      }else{
+        box(wall,s*2.98,.64,11.44,2.92,3.29,1.68,1.07,3,3)
+        front(indoor?'vent':'door',x,.67,11.39,1.93,2.46)
+        front(indoor?'panel':s===direction?'poster':'notice',x,1.52,11.36,.78,1.06)
+        if(indoor)for(let i=0;i<4;i++)front('gold',x,.78+i*.15,11.34,1.45,.042)
+      }
       box('metal',s*1.53,.64,9.96,.28,2.94,2.42,1,1,3)
       front(trim,s*1.53,.67,9.94,.18,2.41,1,1,9)
       quad('panel',s*1.38,1.22,10.38,0,1.24,1.4,0,1)
       top(light,s*1.24,.655,7.86,.074,4.45)
       box('metal',s*3.52,.64,9.95,.36,5.83,.56,.95,1,5)
       front(trim,s*3.52,1.06,9.92,.22,4.73,1,1,12)
-      front('led',s*3.23,2.8,9.74,.34,1.08,1,1,3)
+      if(!sky&&!indoor)front('led',s*3.23,2.8,9.74,.34,1.08,1,1,3)
     }
     box('metal',0,3.54,9.98,9,.44,2.7,.98,9)
-    box('black',0,2.74,9.86,7,1.11,2.63)
-    front(leg?'second':'sign',0,3.1,9.78,6,.84)
-    front('marquee',0,2.74,9.78,6,.36)
-    front('fir',0,2.6,9.72,7.3,.14,1,15)
+    if(sky){
+      // A low sign between open lattice trusses lets the sky show through.
+      for(let i=0;i<16;i++){
+        const base=positions.length, rise=i%2?.62:-.62
+        front('steel',-3.75+.5*i,rise>0?2.91:3.53,10.05,.51,.1)
+        positions[base+4]+=rise
+        positions[base+7]+=rise
+      }
+      front('blue',0,3.56,9.93,8.41,.054)
+      front('caution',0,3.64,9.92,8.4,.24,1,14)
+      front(leg?'second':'sign',0,3.08,9.78,4.68,.76)
+      front('marquee',0,2.76,9.78,4.68,.32)
+      for(let k=0;k<26;k++){
+        const x=(k-12.5)*.31
+        if(Math.abs(x)>2.38)box('ice',x,3.71-random()*.67,9.83,.12,.33,.13)
+      }
+    }else if(indoor){
+      box('steel',0,2.78,9.86,7,.98,2.63,1,6)
+      front(leg?'second':'sign',0,3.06,9.78,5.08,.82)
+      front('marquee',0,2.74,9.78,5.08,.33)
+      for(const s of [-1,1]){
+        front('caution',s*2.94,2.8,9.71,.69,1.08,1,1,3)
+        front('led',s*2.94,3.18,9.69,.67,.23,1,3)
+      }
+      front('gold',0,2.69,9.77,7,.054)
+    }else{
+      box('black',0,2.74,9.86,7,1.11,2.63)
+      front(leg?'second':'sign',0,3.1,9.78,6,.84)
+      front('marquee',0,2.74,9.78,6,.36)
+      front('fir',0,2.6,9.72,7.3,.14,1,15)
+    }
     for(let j=0;j<4;j++)top('gold',0,2.717,10+j*.68,2.7,.087)
     box(indoor?'steel':'snow',0,3.95,9.83,8,.06,2.9,1,8)
     if(!sky){
@@ -425,16 +488,95 @@ export function city(node:number){
       for(let i=-4;i<=4;i++)box('steel',i,4,12.23,.063,1.18,.08)
       box('metal',0,5.17,12.23,8,.1,.08)
     }
-    for(let i=-10;i<=10;i++){
+    if(indoor){
+      box('metal',0,7.49,11.42,11,.27,.54,1,9)
+      front('gold',0,7.48,11.36,11,.05)
+      front('caution',0,7.61,11.35,11,.09,1,30)
+    }
+    if(!indoor&&!sky)for(let i=-10;i<=10;i++){
       const y=7.19+i*i*.016
       front('black',i*.43,y,10.51,.45,.046)
       front((['pink','gold','green','blue'] as const)[(i+10)%4],i*.43,y-.16,10.5,.104,.18)
     }
   }
+  // Parallel gangways share an entrance and lead to the same arena.
+  // Leave the middle empty below the cooling tower for open parallax.
+  function crossing(){
+    origin=span
+    const indoor=area===1
+    const outside=area!==1
+    const surface=area===0?'brick':indoor?'metal':'frost'
+    box('metal',0,-.405,13.43,11,.4,3.55,.97,9)
+    box('metal',0,-.405,24.4,11,.4,4.7,.97,9)
+    top('black',0,-4,13,16,15)
+    for(const s of [-1,1]){
+      const light=s<0?'blue':'gold'
+      box('metal',s*2.85,-.49,16.98,4.14,.48,7.44,1,6)
+      top('roof',s*2.9,.012,13.7,4.08,14.4,1,4,14)
+      for(let j=0;j<13;j++){
+        const d=13.85+j
+        for(const lane of [1.01,4.8]){
+          top(light,s*lane,.032,d,.056,.82)
+          top('caution',s*(lane+.16),.03,d,.22,.93,1,1,3)
+        }
+        if(j%2===0){
+          box('steel',s*4.97,0,d,.12,1.15,.12)
+          front(light,s*4.97,.94,d-.01,.16,.13)
+          if(j>=4 && j<10)box('steel',s*.94,-.03,d,.082,.86,.081)
+        }
+      }
+      quad('metal',s*4.97,.86,13.81,0,13,.1,0,1,14)
+      quad(light,s*4.93,.89,13.81,0,13,.035,0,1)
+      quad('metal',s*.94,.8,17.42,0,6.6,.083,0,.98,7)
+      for(let j=0;j<3;j++){
+        const d=17.42+j*3.08
+        const base=2.19+(j===1?.96:0)
+        box('steel',s*(base+1.88),0,d,.33,3.9,.37,1,1,4)
+        front(light,s*(base+1.88),.12,d-.015,.09,3.53)
+        box('steel',s*base,3.48,d,4.1,.42,.46,1,4)
+        front(light,s*base,3.51,d-.03,4.1,.058)
+        top(light,s*base,3.45,d,3.74,.34)
+        if(j===0){
+          box('black',s*base,2.77,d-.045,3.57,.79,.43)
+          front(s<0?'armory':'bounty',s*base,2.84,d-.071,3.44,.63)
+          front('led',s*base,3.65,d-.035,2.08,.15,1,6)
+        }
+      }
+      if(indoor){
+        quad('brick',s*6.2,-4,13.22,0,16.1,14,0,.78,13,12)
+        for(let i=0;i<5;i++){
+          const d=14.32+2.86*i
+          box('metal',s*5.58,-3.9,d,1,11,1.8,.89,1,6)
+          quad('vent',s*5.06,1.25,d+.11,0,1.58,2,0,1)
+          quad('gold',s*5.04,3.38,d+.1,0,1.6,.08,0,1)
+          box('steel',0,7.52,d,12,.54,.66,1,9)
+          top('led',0,7.5,d,9,.25,1,24)
+        }
+      }else{
+        box(area===0?'office':'ice',s*8.6,-6,16.3,4.4,5.5,4.7,.93,1,1)
+        for(let j=0;j<3;j++){
+          box('frost',s*5.85,-3,14+j*6,1.47,3.24,2.12)
+          box('snow',s*5.85,.22,14+j*6,1.58,.16,2.18)
+          box('gift',s*5.85,.38,14.12+j*6,1.05,1.07,1.11)
+        }
+      }
+      top(light,s*2.91,.039,18.3,.048,5.7)
+    }
+    box(surface,0,-3.91,18.46,1.52,9.78,4.38,.94,2,9)
+    box('steel',0,.52,18.37,1.68,3.26,4.54,.99,1,3)
+    front('panel',0,1.12,18.34,1.23,1.92)
+    for(const s of [-1,1]){
+      front(s<0?'blue':'gold',s*.7,.6,18.34,.073,3.08)
+      quad(s<0?'armory':'bounty',s*.86,1.17,18.63,0,3.97,.94,0,1.12)
+      quad('caution',s*.87,.87,18.42,0,4.31,.24,0,1,9)
+    }
+    if(outside)box('snow',0,5.83,18.36,1.79,.22,4.62)
+  }
   if(area===2)roof()
   else if(area===1)workshop()
   else street()
   for(let leg=0;leg<last;leg++)passage(leg)
+  if(last===2)crossing()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2))

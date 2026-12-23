@@ -1,6 +1,6 @@
 import type { Kind, PropKind } from './stage'
 import { randomSequence } from './textures'
-import { elves,krampus } from './art'
+import { elves,krampus,landmarks } from './art'
 export const roles:Kind[]=['trooper','marksman','heavy','shield','grenadier','boss']
 export const props:PropKind[]=['drum','hydrant','glass','wall','lamp']
 
@@ -255,12 +255,23 @@ function characterStrip(c:CanvasRenderingContext2D,p:Pen,role:number){
 export function spriteSheet(){
   const canvas=document.createElement('canvas')
   canvas.width=1024
-  canvas.height=1536
+  canvas.height=1792
   const c=canvas.getContext('2d',{willReadFrequently:true})!
   const p=pen(c)
   for(let i=0;i<5;i++)characterStrip(c,p,i)
+  // Trim the irregular prop sheet to independent cells. These share the
+  // same instanced draw as enemies, including occlusion by balconies.
+  const scenery=[
+    [102,0,208,418], [401,0,449,417], [846,0,404,392],
+    [0,422,403,380], [409,482,431,257], [841,411,413,406],
+    [28,807,338,447], [412,813,392,441], [807,823,447,427]
+  ]
+  const scale=landmarks.naturalWidth/1254
+  scenery.forEach(([x,y,w,h],i)=>{
+    c.drawImage(landmarks,x*scale,y*scale,w*scale,h*scale,i%8*128,1024+Math.floor(i/8)*128,128,128)
+  })
   // Krampus is twice as tall and uses 256px cells in the final two rows.
-  c.drawImage(krampus,0,1024,1024,512)
+  c.drawImage(krampus,0,1280,1024,512)
   for(let i=6;i<8;i++)for(let j=0;j<8;j++){
     c.save()
     c.translate(j*128,i*128)
@@ -273,4 +284,3 @@ export function spriteSheet(){
   }
   return canvas
 }
-

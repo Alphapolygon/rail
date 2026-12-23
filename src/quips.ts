@@ -11,6 +11,9 @@ export const lines = {
   empty: ["Nine shots. Ten elves. Typical.", "Hang on. Stuffing my stocking."],
   hit: ["Hey! That's my good spleen!", "Now I gotta explain this to the wife.", "You just lost your dental plan."],
   launcher: ["Oh, I am absolutely keeping this."],
+  snowman: ["He was on thin ice.", "I never liked his nose.", "Some assembly required."],
+  armory: ["Three rockets? You shouldn't have.", "Now THIS is a stocking stuffer."],
+  bounty: ["Double shift, boys.", "I hear there's a signing bonus."],
   guard: ["Bulletproof. Still allergic to fruitcake.", "Gift wrapping's getting serious.", "Kevlar. You shouldn't have."],
   save: ["That was my expensive wrapping paper.", "Keep the receipt."],
   boss: ["Should've asked for a warranty.", "You gonna flex that other one?"]

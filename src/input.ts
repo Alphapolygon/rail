@@ -42,10 +42,14 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   area.addEventListener('contextmenu',e=>e.preventDefault())
   area.addEventListener('pointerdown',e=>{
     const game=get()
-    if(!game || (game.phase!=='combat'&&!game.giftRun))return
+    if(!game || (game.phase!=='combat'&&!game.giftRun&&!game.choosing))return
     const button=(e.target as Element).closest('button')
     if(button?.id==='pause')return
     e.preventDefault()
+    if(game.choosing){
+      if(!button && e.button===0)game.input(Action.Route,coords(e).u<0?-1:1)
+      return
+    }
     if(game.giftRun){
       if(!button && e.button===0)shoot(game,e.pointerType==='touch'?Action.Tap:Action.Fire,e)
       return
@@ -103,6 +107,10 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   window.addEventListener('keydown',e=>{
     const game=get()
     if(!game)return
+    if(game.choosing && !e.repeat){
+      if(e.code==='KeyA'||e.code==='ArrowLeft')game.input(Action.Route,-1)
+      if(e.code==='KeyD'||e.code==='ArrowRight')game.input(Action.Route,1)
+    }
     if(e.code==='Space'){
       e.preventDefault()
       if(!e.repeat)pedal(-1,true)

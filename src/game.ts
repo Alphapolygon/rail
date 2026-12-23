@@ -1,13 +1,13 @@
-import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, type Spawn} from './stage'
-import {armX, armY, distance, headY, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
+import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, crossingTicks, lockTick, routeEnemies, type Spawn} from './stage'
+import {armX, armY, distance, headY, project, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
 import {taggedGift} from './gifts'
 import type {Quip} from './quips'
 
 export const HZ=120
-export const version=3
-export const maxTicks=HZ*300
+export const version=4
+export const maxTicks=HZ*330
 export type Phase='transit'|'advance'|'combat'|'clear'|'over'|'victory'
-export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun }
+export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun, Route }
 export type Input = [number,Action,...number[]]
 export type Cue='parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
 export type Effect = {
@@ -40,6 +40,10 @@ export class Game {
   shots=0
   hits=0
   counters=0
+  snowmen=0
+  snowman?:Body
+  route=0
+  bounties=0
   gifts=0
   giftMask=0
   shield=false
@@ -70,7 +74,10 @@ export class Game {
   }
   get level(){return stage[this.node]}
   get leg(){return Math.min(this.wave,this.level.waves.length-1)}
-  get walk(){return this.phase==='advance'?this.elapsed/walkTicks:0}
+  get crossing(){return this.rules>=4 && this.phase==='advance' && this.wave===1}
+  get choosing(){return this.crossing && !this.route && this.elapsed>=18 && this.elapsed<lockTick}
+  get walkTime(){return this.crossing?crossingTicks:walkTicks}
+  get walk(){return this.phase==='advance'?this.elapsed/this.walkTime:0}
   get giftRun(){return this.rules>=3 && this.phase==='advance' && this.wave===0}
   get transitTime(){
     if(this.rules>=3 && (this.node===0 || this.node===6))return 320
@@ -85,6 +92,8 @@ export class Game {
   get boss(){return this.enemies.find(e=>e.kind==='boss')}
   private prepare(){
     this.props=waveProps(this.node,0).map(p=>({...p,destroyed:false}))
+    this.snowman=undefined
+    this.route=0
     this.wave=0
     this.gap=0
     this.enemies=[]
@@ -116,12 +125,35 @@ export class Game {
     })
   }
   private deploy(){
-    this.level.waves[this.wave].forEach(def=>this.spawn(def))
+    const wave=this.level.waves[this.wave]
+    wave.forEach(def=>this.spawn(def))
+    if(this.rules>=4 && this.wave===0){
+      const preferred=[8,6,8,8,8,7,7,7,8][this.node]
+      const open=[preferred,6,8,7].find(lane=>!wave.some(([,n])=>n===lane))
+      if(open!==undefined)this.snowman={...lanes[open],d:10.54}
+    }
+    if(this.route===1 && this.wave===2)routeEnemies(wave).forEach(def=>this.spawn(def))
   }
   input(action:Action,...args:number[]){
     if(this.finished) return
     const command:Input=[this.tick,action,...args]
     if(this.apply(command)) this.inputs.push(command)
+  }
+  private choosePath(side:number){
+    if(!this.choosing || this.route || (side!==-1 && side!==1))return false
+    this.route=side
+    this.emit({cue:'ready'})
+    return true
+  }
+  private enterRoute(){
+    const left=this.route===-1
+    if(left){
+      this.gun=3
+      this.ammo[3]=Math.min(capacities[3]*2,this.ammo[3]+3)
+      this.emit({cue:'pickup',label:'LAUNCHER +3',quip:'armory'})
+    }else{
+      this.emit({cue:'alarm',label:'BOUNTY LIVE',quip:'bounty'})
+    }
   }
   private shootGift(aim:Aim){
     if(this.elapsed<12 || this.elapsed>=walkTicks-10 || this.tick<this.nextGiftShot)return false
@@ -143,6 +175,7 @@ export class Game {
     return true
   }
   private apply([,action,x,y]:Input){
+    if(action===Action.Route)return this.choosePath(x)
     if(this.giftRun && (action===Action.Fire||action===Action.Tap)){
       return this.shootGift({u:x/10000,v:y/10000,touch:action===Action.Tap})
     }
@@ -195,6 +228,27 @@ export class Game {
     this.shots++
     this.emit({cue:(['bang','gun','pellet','blast'] as const)[gun],aim})
     const target=resolve(this,aim,this.enemies,this.props,this.grenades,this.pickups,gun===2?.095:0)
+    if(!target && this.snowman){
+      const center=project(this,this.snowman,.67)
+      const reach=(aim.touch?.075:.061)+Number(gun===2)*.027
+      if(Math.hypot(center.u-aim.u,center.v-aim.v)<=reach){
+        this.hits++
+        this.snowmen++
+        const reward=this.snowmen%3===0
+        const heal=reward && this.lives<3
+        const bonus=reward&&!heal?2750:750
+        this.score+=bonus
+        if(heal)this.lives++
+        this.emit({cue:'guard',at:{...this.snowman,y:this.snowman.y+.65},
+          label:this.snowmen+'/9  '+(heal?'+1 LIFE':'+'+bonus),quip:'snowman'})
+        this.snowman=undefined
+        if(gun!==0 && !this.ammo[gun]){
+          this.gun=0
+          this.aim=null
+        }
+        return
+      }
+    }
     if(target) this.hits++
     if(target?.type==='grenade'){
       const g=target.obj
@@ -451,6 +505,10 @@ export class Game {
     this.grenades.length=0
     this.remaining+=lifeTicks
     this.score+=1000
+    if(this.route===1){
+      this.bounties++
+      this.score+=5000
+    }
     this.transition('clear')
     this.emit({cue:'clear'})
   }
@@ -467,7 +525,11 @@ export class Game {
       }
       this.updateCover()
       if(this.elapsed%36===18)this.emit({cue:'foot'})
-      if(this.elapsed===walkTicks){
+      if(this.crossing){
+        if(this.elapsed===lockTick && !this.route)this.route=-1
+        if(this.elapsed===484)this.enterRoute()
+      }
+      if(this.elapsed===this.walkTime){
         this.wave++
         this.props=waveProps(this.node,this.wave).map(p=>({...p,destroyed:false}))
         this.cooldown=0
@@ -533,6 +595,7 @@ export class Game {
     if(this.gap){
       if(--this.gap===0) this.deploy()
     }else if(!this.enemies.some(e=>e.hp>0)){
+      this.snowman=undefined
       if(this.wave+1===this.level.waves.length){
         this.wave++
         this.clear()
@@ -559,8 +622,9 @@ export class Game {
     for(const cmd of inputs){
       if(!Array.isArray(cmd)||cmd.length<2||cmd.length>4||!cmd.every(Number.isSafeInteger)) return null
       const [tick,action,x,y]=cmd
-      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Gun) return null
+      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Route) return null
       if(action<=Action.Aim ? cmd.length!==4||Math.abs(x)>5000||Math.abs(y)>15000 :
+        action===Action.Route ? cmd.length!==3||Math.abs(x)!==1 :
         action===Action.Gun ? cmd.length!==3||x<0||x>3 : cmd.length!==2) return null
       while(game.tick<tick&&!game.finished) game.step()
       if(game.finished||!game.apply(cmd as Input)) return null

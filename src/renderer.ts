@@ -2,8 +2,9 @@ import * as T from 'three/webgpu'
 import {attribute, clamp, color, float, floor, fract, max, mix, positionView, step, texture, uniform, uv, vec2, vec3} from 'three/tsl'
 import type { Game } from './game'
 import { armX, armY } from './combat'
-import { EYE, FOCAL, span, waveProps } from './stage'
-import { atlasWidth, bake } from './textures'
+import { EYE, FOCAL, span, waveProps, originAt, crossingSpan } from './stage'
+import { bake } from './textures'
+import { atlasWidth } from './atlas'
 import { city } from './city'
 import { props, roles, spriteSheet } from './sprites'
 
@@ -52,8 +53,8 @@ class SpriteBatch {
     const frames=attribute('frameData','vec4')
     const effects=attribute('spriteFx','vec4')
     const u=mix(uv().x,float(1).sub(uv().x),step(frames.y,0))
-    const standard=vec2(frames.x.add(u).div(8),float(11).sub(frames.z).add(uv().y).div(12))
-    const bossUV=vec2(fract(frames.x.div(4)).add(u.div(4)),float(1).sub(floor(frames.x.div(4))).add(uv().y).div(6))
+    const standard=vec2(frames.x.add(u).div(8),float(13).sub(frames.z).add(uv().y).div(14))
+    const bossUV=vec2(fract(frames.x.div(4)).add(u.div(4)),float(1).sub(floor(frames.x.div(4))).add(uv().y).div(7))
     const isBoss=step(4.5,frames.z).sub(step(5.5,frames.z))
     const sample=texture(this.sheet,mix(standard,bossUV,isBoss))
     const depth=positionView.z.negate()
@@ -80,22 +81,38 @@ class SpriteBatch {
     this.data.setXYZW(i,frame,flip,row,fade)
     this.fx.setXYZW(i,hit,alarm,light,0)
   }
+  private landmark(frame:number,x:number,y:number,d:number,w:number,h:number,flip=1,light=1.28){
+    this.draw(x,y,d,w,h,frame%8,8+Math.floor(frame/8),flip,1,0,0,light)
+  }
   sync(game:Game,cam:T.Camera){
     this.mesh.count=0
     for(let leg=game.leg;leg<game.level.waves.length;leg++){
-      this.origin=leg*span
+      this.origin=originAt(leg)
       const side=(game.node+leg)%2?1:-1
       for(const s of [-1,1]){
-        if(game.node<3)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
+        if(game.node===0)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
+        if(game.node===1||game.node===6)this.landmark(6,s*2.28,.19,5.74,1.61,2.35,-s)
+        if(game.node===2||game.node===3)this.landmark(0,s*2.27,.12,5.8,1.24,2.6,-s)
+        if(game.node===4)this.landmark(4,s*2.79,1.58,7.36,1.63,.88,-s)
+        if(game.node===5)this.landmark(3,s*2.91,.05,7.48,2.09,2.01,-s,1.35+.15*Math.sin(game.tick*.137))
+        if(game.node===7)this.landmark(6,s*2.53,.19,6.1,1.46,2.27,-s)
         this.draw(s*3.23,1.85,9.34,.72,.72,1,7)
         if(game.node<3||game.node>=6)this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
         if(game.node>=6)this.draw(3.88*s,3.98,12.11,2.14,3.8,0,7)
       }
       if(game.node<3){
-        this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
+        if(game.node===0)this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
+        if(game.node===1)this.landmark(2,0,6.45,12.58,2.18,2.01)
+        if(game.node===2)this.landmark(1,0,6.26,12.03,2.92,2.65)
         if(leg===game.level.waves.length-1)this.draw(0,1.65,9.62,7.88,1.1,2,7)
       }else if(game.node<6){
-        for(let j=0;j<7;j++){
+        if(game.node===3&&leg===0){
+          const toyX=4.5-((game.tick/165)%9)
+          this.landmark(5,toyX,6.51,12.76,1.19,1.1)
+        }
+        if(game.node===4)this.landmark(4,0,5.87,10.05,3,1.64)
+        if(game.node===5)this.landmark(3,0,5.74,10.18,2.34,2.15)
+        for(let j=0;j<7 && game.node===3;j++){
           const x=((j*1.72+game.tick*.008)%12.04)-6.02
           this.draw(x,6.39,11.24,1,1.14,6+j%2,7)
         }
@@ -107,7 +124,17 @@ class SpriteBatch {
           this.obj.updateMatrix()
           this.mesh.setMatrixAt(this.mesh.count-1,this.obj.matrix)
         }
-      }else if(game.node===8)this.draw(-1.48,4.01,11.44,2.45,1.92,4,7)
+       }else if(game.node===8)this.landmark(8,-1.62,4.01,11.32,2.55,2.38)
+      else if(game.node===7)this.landmark(2,0,5.17,12.09,2.02,1.93)
+      if(leg===1 && game.level.waves.length===3){
+        if(game.node===2)this.landmark(1,0,4.23,18.3,2.38,2.19)
+        if(game.node===5)this.landmark(3,0,.26,17.92,2.04,2.01)
+        for(const s of [-1,1]){
+          if(game.node>=6)this.landmark(6,s*5.61,.38,20.06,2.33,3.2,-s)
+          else if(game.node===2)this.landmark(0,s*5.6,.38,19.28,1.35,2.73,-s)
+          else if(game.node===4)this.landmark(4,s*4.44,2.12,19.36,1.94,1.02,-s)
+        }
+      }
       for(const p of leg===game.leg?game.props:waveProps(game.node,leg)){
         if("destroyed" in p && p.destroyed)continue
         if(p.kind==='drum'||p.kind==='hydrant')this.draw(p.x,.012,p.d-.25,p.width*1.65,.48,6,6,1,1,0,0,1,0,true)
@@ -115,7 +142,9 @@ class SpriteBatch {
         this.draw(p.x,p.y,p.d,width,p.height,props.indexOf(p.kind),6)
       }
     }
-    this.origin=game.leg*span
+    this.origin=originAt(game.leg)
+    const snowman=game.snowman
+    if(snowman)this.landmark(7,snowman.x,snowman.y,snowman.d,1.1,1.32)
     for(const e of game.enemies){
       if(e.delay>0 || e.stateTime<=0)continue
       const k=e.scale
@@ -229,17 +258,22 @@ export class Renderer {
     const t=game.walk
     const ramp=(x:number)=>ease(Math.max(0,Math.min(1,x)))
     const speed=ramp(t*6)*ramp((1-t)*6)
-    const d=span*(t-Math.sin(t*2*Math.PI)*.65/(2*Math.PI))
+    const d=(game.crossing?crossingSpan:span)*(t-Math.sin(t*2*Math.PI)*.65/(2*Math.PI))
     const deck=.64*(ramp((d-6.28)/1.69)-ramp((d-12.14)/1.7))
     const stride=game.elapsed*Math.PI/36
     const swing=reduced?0:speed
     const side=(game.leg+game.node)%2?1:-1
     const x=(.056*Math.sin(stride)-side*.26*Math.sin(t*2*Math.PI))*swing
+    // The entrance and exit fit through the same narrow arch. Follow the
+    // selected bridge between them and look a little way around its bend.
+    const lane=(z:number)=>3.35*game.route*ramp((z-12)/6.7)*ramp((28.9-z)/6.6)
+    const shift=game.crossing?lane(d):0
+    const heading=game.crossing&&!reduced?-Math.atan((lane(d+2.6)-shift)/5):0
     const y=EYE+deck+.039*Math.cos(stride*2)*swing
-    this.camera.position.set(x,y,-game.leg*span-d)
+    this.camera.position.set(x+shift,y,-originAt(game.leg)-d)
     this.camera.rotation.set(
       (.085*Math.sin(2*Math.PI*t)-.08*Math.sin(4*Math.PI*t))*swing,
-      (.085*side*Math.cos(2*Math.PI*t)+.009*Math.sin(stride))*swing,
+      heading+(.085*side*Math.cos(2*Math.PI*t)+.009*Math.sin(stride))*swing,
       .012*Math.sin(stride)*swing
     )
   }
@@ -254,7 +288,7 @@ export class Renderer {
     }else if(game.phase==='advance'){
       this.walk(game,reduced)
     }else{
-      cam.position.set(0,EYE-game.cover*.65,game.cover*.25-span*game.leg)
+      cam.position.set(0,EYE-game.cover*.65,game.cover*.25-originAt(game.leg))
       cam.rotation.set(0,0,game.roll)
     }
     const x=[0,-38,18,0,0,0,27,6,40][game.node]
