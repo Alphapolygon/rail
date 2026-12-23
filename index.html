@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#070917">
+  <meta name="description" content="A portrait arcade rail shooter. Fight through the Neon Cinema District, duck to reload and counter crisis shots.">
+  <title>Crisis Vector</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="preload" href="/cover.png" as="image">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div id="shell">
+    <div class="rail left" aria-hidden="true"><i></i><b></b><i></i></div>
+    <main id="game" aria-label="Crisis Vector">
+      <div id="world"></div>
+      <canvas id="effects" aria-hidden="true"></canvas>
+      <section id="home" aria-label="Title">
+        <div class="art"></div><canvas id="embers" width="360" height="640"></canvas>
+        <header>
+          <div class="best"><span data-icon="cup"></span>BEST <strong id="best">000000</strong></div>
+          <button class="icon" id="sound" aria-label="Mute audio" data-icon="volume"></button>
+          <button class="icon" id="settings" aria-label="Settings" data-icon="gear"></button>
+        </header>
+        <h1><img src="/logo.svg" alt="Crisis Vector"></h1>
+        <nav>
+          <button id="deploy" class="primary"><span data-icon="go"></span>TAP TO DEPLOY</button>
+          <div class="row">
+            <button id="scores"><span data-icon="cup"></span>HIGH SCORES</button>
+            <button id="help"><span data-icon="target"></span>HOW TO PLAY</button>
+          </div>
+        </nav>
+      </section>
+      <section id="hud" hidden aria-label="Combat">
+        <div class="top">
+          <div><small>SCORE</small><strong id="score">000000</strong><small id="combo"></small></div>
+          <div id="clock"><small>TIME</small><strong id="time">40.00</strong></div>
+          <div class="lives"><small id="area"></small><strong id="health"></strong></div>
+          <button class="icon" id="pause" aria-label="Pause" data-icon="pause"></button>
+        </div>
+        <div id="boss" hidden><small>WARDEN</small><div><i></i></div></div>
+        <div id="banner" hidden><small></small><strong></strong><span></span></div>
+        <div id="rack">
+          <div class="ammo"><button id="weapon" aria-label="Switch weapon in cover"></button>
+          <div id="pips"></div><strong id="count"></strong></div>
+          <button id="pedal"><span data-icon="down"></span><span id="pedalText">COVER / RELOAD</span><kbd>SPACE</kbd></button>
+        </div>
+      </section>
+      <section id="overlay" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></div></section>
+      <div class="crt" aria-hidden="true"></div>
+    </main>
+    <div class="rail right" aria-hidden="true"><i></i><b></b><i></i></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

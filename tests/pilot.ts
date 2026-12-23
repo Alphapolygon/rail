@@ -1,0 +1,32 @@
+import {Game,Action,maxTicks} from '../src/game'
+import {project,headY,armX,armY,type Body} from '../src/combat'
+
+export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
+  const {u,v}=project(game,at,dy,dx)
+  if(Math.abs(u)>.5||Math.abs(v)>.85)return
+  game.input(touch?Action.Tap:Action.Fire,Math.round(u*10000),Math.round(v*10000))
+  game.input(Action.Release)
+}
+
+export function play(touch=false,delay=32){
+  const g=new Game()
+  let fire=0
+  while(!g.finished && g.tick<maxTicks){
+    g.step()
+    if(g.phase!=='combat')continue
+    if(!g.ammo[g.gun])g.input(Action.Cover)
+    if(g.duck&&g.ammo[0]===9)g.input(Action.Rise)
+    if(g.tick<fire ||g.duck ||g.cover>.2)continue
+    const gate=g.props.find(p=>!p.destroyed && (p.kind==='wall'||p.kind==='glass'))
+    const enemy=g.enemies.filter(e=>e.hp>0 && !e.delay && e.age>54).sort((a,b)=>+b.crisis-+a.crisis || a.d-b.d)[0]
+    if(g.grenades.length)shoot(g,g.grenades[0],0,0,touch)
+    else if(gate)shoot(g,gate,gate.height/2,0,touch)
+    else if(enemy){
+      const i=enemy.launchers.findIndex(x=>x>0)
+      if(i>=0)shoot(g,enemy,armY,armX(i),touch)
+      else shoot(g,enemy,headY(enemy),0,touch)
+    }else continue
+    fire=g.tick+delay
+  }
+  return g
+}

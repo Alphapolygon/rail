@@ -1,0 +1,102 @@
+#hud { touch-action:none }
+#hud button { touch-action:none }
+#hud.aim { cursor:none }
+.top {
+  position:absolute;
+  top:0;
+  inset-inline:0;
+  height:calc(10cqh + var(--top));
+  padding:var(--top) 3.8cqw 0;
+  display:grid;
+  grid-template-columns: 1fr 31cqw 1fr min(9cqw,5.6cqh);
+  align-items:start;
+  background: linear-gradient(#03061c 10%,#03061ce0 54%, transparent);
+  text-shadow:0 2px 3px #010416;
+  font-size: 4.7cqw;
+}
+.top strong { font-family:var(--mono); display:block; line-height:1.24; font-variant-numeric:tabular-nums }
+.top small, #boss small { font-size:2.7cqw; font-weight:800; color:#bbcbdf; display:block; letter-spacing:.24cqw; line-height:1.1 }
+.top #combo { color:var(--gold); font-size:3.2cqw; margin-top:.4cqw }
+#clock { text-align:center }
+#clock small { color:var(--gold) }
+#time { font-size:8cqw; letter-spacing:-.4cqw; line-height:1; color:var(--gold) }
+#clock.low strong, #clock.low small { color:#ff4728 }
+.lives { text-align:right; padding-right:2.6cqw }
+#health { display:flex; justify-content:end; gap:.68cqw; margin-top:1.1cqw }
+#health svg { width:4.7cqw; height:4.7cqw; color:var(--orange); filter:drop-shadow(0 .55cqw #6f1431) }
+#health svg.lost { color:#363856; filter:none }
+#pause { border-color:#586282 }
+#boss {
+  position:absolute;
+  top:17.2%;
+  display:flex;
+  align-items:center;
+  gap:2.2cqw;
+  inset-inline:9%;
+  padding:1cqw 2cqw;
+  background:#080924cf;
+}
+#boss small { color:white }
+#boss div { background:#44223c; height:1.5cqw; flex:1 }
+#boss i { display:block; height:100%; background:#ff382c; box-shadow:0 0 2cqw #e52136 }
+#banner {
+  position:absolute;
+  top:40%;
+  width:100%;
+  display:grid;
+  place-items:center;
+  transform:skewY(-4deg);
+  padding: 3.4cqw 0;
+  background:linear-gradient(90deg, transparent,#05051be8 22% 78%,transparent);
+  text-align:center;
+  line-height:1;
+  text-shadow:0 .7cqw #07081c;
+  text-transform: uppercase;
+  pointer-events:none;
+}
+#banner small { font-size:3.5cqw; letter-spacing:.62cqw; color:var(--ice) }
+#banner strong { font-size:13.6cqw; font-weight:800; font-style:italic; color:var(--gold); text-shadow:0 .8cqw #bc2421,0 1.2cqw #080922; margin:1cqw 0 }
+#banner span { letter-spacing:.2cqw; font-size:3.5cqw }
+#banner.action { top:33%; padding:0; background:none }
+#banner.action strong { font-size:10cqw; color:white; -webkit-text-stroke:.2cqw #ffb149 }
+#banner.empty { top:72%; padding:1cqw 0 }
+#banner.empty strong { font-size:6.4cqw }
+#rack {
+  position:absolute;
+  bottom:0;
+  inset-inline:0;
+  padding: 1.45cqh 4.5cqw var(--bottom);
+  background:linear-gradient(#06091cd1,#070b1f 45%);
+  border-top: 1px solid #57617e;
+}
+.ammo { display:flex; align-items:center; gap:3cqw; margin-bottom:1cqh }
+#weapon { height:4.8cqh; min-width:27cqw; padding:0 1.8cqw; color:#e7edff; font-size:3.3cqw; letter-spacing:.22cqw }
+#weapon:disabled { opacity:1; background:transparent; border-color:transparent; box-shadow:none; padding-left:0; min-width:0 }
+#weapon.switch { color:var(--ice); border-color:var(--ice) }
+#count { font:700 4.5cqw var(--mono); line-height:1; color:var(--gold) }
+#pips { display:flex; flex:1; gap:.74cqw; align-items:center; height:3.05cqh }
+#pips i { flex:1; height:100%; background:#333952; transform:skew(-10deg); border-radius:.6cqw .6cqw 0 0 }
+#pips i.full { background:linear-gradient(#fff0a5 0 11%,var(--gold) 12% 76%,#884439 77% 84%,#ffb841 85%); box-shadow:0 0 1cqw #ffb54036 }
+#pips.many { gap:.28cqw }
+#pips.many i { border-radius:0 }
+#pedal {
+  height:8.1cqh;
+  width:100%;
+  background:linear-gradient(#303e60,#182440 64%,#19233c);
+  border:1px solid #818dad;
+  box-shadow:inset 0 .45cqw #59668b,inset 0 -.72cqw #0d142e, 0 .45cqw #000;
+  letter-spacing:.13cqw;
+  font-size:4.5cqw;
+  text-shadow:0 .42cqw #10152a;
+}
+#pedal svg { color:var(--gold); width:1.05em }
+#pedal kbd { font-size:2.7cqw; color:#c0cfe9; background:#0c1327 }
+@media (pointer:coarse) { #pedal kbd { display:none } }
+#pedal.covered { border-color: var(--ice); color:var(--ice); background:#103653 }
+#pedal.need { background:#962122; border-color:#ff733a; box-shadow:inset 0 0 2cqw #ff581b }
+#pedal.covered svg { transform:rotate(180deg); color:currentColor }
+@media (max-aspect-ratio: 1/2) {
+  #rack { padding-bottom:max(4cqh, env(safe-area-inset-bottom)) }
+  .top { padding-top:max(3cqh,env(safe-area-inset-top)) }
+  #banner.empty { top:69% }
+}

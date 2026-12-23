@@ -1,0 +1,9 @@
+.total { background:#060b20; text-align:center; border-block: 1px solid #293655; padding: 3cqw }
+.total small { color:var(--gold); letter-spacing:.45cqw; font-size:3cqw }
+.total strong { display:block; font: 700 10cqw/1.26 var(--mono); color:white; letter-spacing:.16cqw }
+.stats { display:flex; width:100%; align-items:start; justify-content:space-between; margin-block:1cqw }
+.stats div { text-align:center; font-size:2.7cqw; letter-spacing:.06cqw }
+.stats b { display:block; color:var(--ice); font:700 4.9cqw var(--mono) }
+.quote { text-align:center; color:var(--white); font-size:4cqw }
+.bonus { font-size:3.35cqw; text-align:center }
+#post svg { color:var(--gold) }

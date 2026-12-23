@@ -1,0 +1,502 @@
+import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, type Spawn} from './stage'
+import {armX, armY, distance, headY, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
+import type {Quip} from './quips'
+
+export const HZ=120
+export const version=1
+export const maxTicks=HZ*240
+export type Phase='transit'|'combat'|'clear'|'over'|'victory'
+export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun }
+export type Input = [number,Action,...number[]]
+export type Cue='alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
+export type Effect = {
+  cue:Cue
+  at?:Body
+  label?:string
+  quip?:Quip
+  aim?:Aim
+}
+
+const lifeTicks=HZ*15
+const pose=(e:Enemy,frame:number,time:number)=>{
+  e.frame=frame
+  e.stateTime=time
+}
+
+export class Game {
+  tick=0
+  phase:Phase='transit'
+  elapsed=0
+  node=0
+  wave=0
+  remaining=HZ*40
+  lives=3
+  score=0
+  combo=0
+  comboTime=0
+  kills=0
+  heads=0
+  shots=0
+  hits=0
+  counters=0
+  hurt=0
+  gun=0
+  ammo=[9,0,0,0]
+  cover=0
+  duck=false
+  private velocity=0
+  private loading=0
+  private cooldown=0
+  private aim:Aim|null=null
+  private gap=0
+  private lastWarning=-999
+  private bossPhase=0
+  private nextEnemy=0
+  private lastEmpty=-999
+  enemies:Enemy[]=[]
+  props:Prop[]=[]
+  grenades:Grenade[]=[]
+  pickups:Pickup[]=[]
+  inputs:Input[]=[]
+
+  constructor(private emit:(event:Effect)=>void=()=>{}) {
+    this.prepare()
+  }
+  get level(){return stage[this.node]}
+  get transitTime(){return this.node===0?215:this.node%3===0?250:190}
+  get roll(){return this.cover*(this.node%2 ? -.075:.075)}
+  get finished(){return this.phase==='over'||this.phase==='victory'}
+  get protected(){return this.cover>.75}
+  get reloading(){return this.loading>0}
+  get reloadPhase(){return this.loading ? 1-this.loading/36 : 0}
+  get accuracy(){return Math.round(this.hits*100/Math.max(1,this.shots))}
+  get boss(){return this.enemies.find(e=>e.kind==='boss')}
+  private prepare(){
+    this.props=this.level.props.map(p=>({...p,destroyed:false}))
+    this.wave=0
+    this.gap=0
+    this.enemies=[]
+    this.pickups=[]
+    this.grenades=[]
+    this.ammo[0]=9
+    this.aim=null
+    this.loading=0
+    this.cooldown=0
+    this.duck=false
+    this.cover=this.velocity=0
+    this.transition('transit')
+  }
+  private transition(phase:Phase){
+    this.phase=phase
+    this.elapsed=0
+  }
+  private spawn([kind,lane,delay=0]:Spawn){
+    const boss=kind==='boss'
+    const slot=lanes[lane]
+    const endX=slot.x
+    const flip=endX>0?-1:endX<0?1:this.wave%2?1:-1
+    const startX=endX-(boss?0:flip*(endX?1.65:2.6))
+    this.enemies.push({
+      ...slot,x:startX,y:boss?0:slot.y, d:boss?7.34:slot.d,
+      kind, flip, hp:hp[kind], age:0, stateTime:boss?42:kind==='heavy'?115:80,
+      startX,endX,frame:0,scale:boss?2:kind==='heavy'?1.17:1,
+      delay:Math.round(delay*HZ), cycle:0,crisis:false,flash:0,burst:0,launchers:boss?[3,3]:[]
+    })
+  }
+  private deploy(){
+    this.level.waves[this.wave].forEach(def=>this.spawn(def))
+  }
+  input(action:Action,...args:number[]){
+    if(this.finished) return
+    const command:Input=[this.tick,action,...args]
+    if(this.apply(command)) this.inputs.push(command)
+  }
+  private apply([,action,x,y]:Input){
+    if(this.phase!=='combat') return false
+    switch(action){
+      case Action.Cover:
+        if(this.duck) return false
+        this.duck=true
+        this.aim=null
+        return true
+      case Action.Rise:
+        if(!this.duck) return false
+        this.duck=false
+        return true
+      case Action.Gun:
+        if(!this.duck || this.gun===x || (x!==0 && !this.ammo[x])) return false
+        this.gun=x
+        this.aim=null
+        this.emit({cue:'ready'})
+        return true
+      case Action.Release:
+        if(!this.aim) return false
+        this.aim=null
+        return true
+      case Action.Aim:
+        if(!this.aim || this.gun!==1) return false
+        this.aim.u=x/10000
+        this.aim.v=y/10000
+        return true
+      case Action.Fire:
+      case Action.Tap:{
+        if(this.duck || this.cover>=.25 || this.cooldown>0) return false
+        const aim={u:x/10000,v:y/10000,touch:action===Action.Tap}
+        this.aim=this.gun===1?aim:null
+        this.shoot(aim)
+        return true
+      }
+    }
+  }
+  private shoot(aim:Aim){
+    if(!this.ammo[this.gun]){
+      this.cooldown=18
+      this.emit({cue:'empty',quip:this.tick-this.lastEmpty>480?'empty':undefined})
+      this.lastEmpty=this.tick
+      return
+    }
+    const gun=this.gun
+    this.cooldown=[14,9,54,72][gun]
+    this.ammo[gun]--
+    this.shots++
+    this.emit({cue:(['bang','gun','pellet','blast'] as const)[gun],aim})
+    const target=resolve(this,aim,this.enemies,this.props,this.grenades,this.pickups,gun===2?.095:0)
+    if(target) this.hits++
+    if(target?.type==='grenade'){
+      const g=target.obj
+      this.grenades.splice(this.grenades.indexOf(g),1)
+      this.score+=500
+      this.emit({cue:'explode',at:g,label:'INTERCEPT +500',quip:'grenade'})
+      this.explosion(g,2.4,3)
+    }else if(target?.type==='pickup'){
+      this.collect(target.obj)
+    }else if(target?.type==='prop'){
+      this.breakProp(target.obj)
+    }else if(target?.type==='enemy'){
+      const {obj:e,shoulder,head,blocked}=target
+      if(blocked && gun<2){
+        this.emit({cue:'blocked',at:{...e,y:e.y+1},label:'SHIELD'})
+      }else if(shoulder>=0){
+        const damage=head||gun===2?2:gun===3?3:1
+        e.launchers[shoulder]=Math.max(0,e.launchers[shoulder]-damage)
+        const at={x:e.x+armX(shoulder),y:e.y+armY,d:e.d}
+        if(!e.launchers[shoulder]){
+          this.score+=1500
+          this.emit({cue:'explode',at,label:'DISARMED +1500',quip:'boss'})
+          this.wound(e,4,false)
+        }else this.emit({cue:'crack',at,label:'ARMOR'})
+      }else if(gun!==3){
+        this.wound(e,(gun===2?2:1)*(head?2:1),head)
+        if(gun===2) for(const other of this.enemies){
+          if(e!==other && distance(other,e)<2.1) this.wound(other,1,false)
+        }
+      }
+    }else if(gun!==3){
+      this.combo=0
+      this.emit({cue:'impact',aim})
+    }
+    if(gun===3){
+      const d=target?.obj.d??7.7
+      const center={d,x:d*aim.u/FOCAL,y:EYE-d*aim.v/FOCAL}
+      this.emit({cue:'explode',at:center})
+      const before=this.score
+      this.explosion(center,4.2,5)
+      if(!target){
+        if(this.score===before) this.combo=0
+        else this.hits++
+      }
+    }
+    if(gun!==0 && !this.ammo[gun]){
+      this.gun=0
+      this.aim=null
+    }
+  }
+  private collect(p:Pickup){
+    this.ammo[p.gun]=Math.min(capacities[p.gun]*2,this.ammo[p.gun]+capacities[p.gun])
+    this.gun=p.gun
+    this.aim=null
+    this.emit({cue:'pickup',at:p,label:guns[p.gun]+' +'+capacities[p.gun],quip:p.gun===3?'launcher':undefined})
+    this.pickups.splice(this.pickups.indexOf(p),1)
+  }
+  private drop(at:Body){
+    this.pickups.push({x:at.x,y:at.y+.65,d:at.d-.2,age:0,gun:this.level.drop})
+  }
+  private explosion(pos:Body,radius:number,damage:number){
+    for(const e of this.enemies){
+      if(distance(pos,e)<radius) this.wound(e,damage,false)
+    }
+    for(const p of this.props){
+      if(!p.destroyed && p.kind==='drum' && distance(p,pos)<radius) this.breakProp(p)
+    }
+  }
+  private breakProp(p:Prop){
+    p.destroyed=true
+    const at={...p,y:p.y+p.height/2}
+    let label:string|undefined
+    let cue:Cue='crack'
+    switch(p.kind){
+      case 'drum':
+        cue='explode'
+        this.explosion(at,4,5)
+        break
+      case 'hydrant':
+        cue='water'
+        label='STYLE +200'
+        this.score+=200
+        for(const e of this.enemies){
+          if(e.hp>0 && !e.delay && distance(at,e)<5.4) {
+            e.crisis=false
+            pose(e,5,85)
+          }
+        }
+        break
+      case 'wall':
+        this.drop(p)
+        break
+      case 'glass':
+        cue='glass'
+        break
+      case 'lamp':
+        cue='fall'
+        for(const e of this.enemies){
+          if(e.hp>0 && !e.delay && Math.abs(e.x-p.x)<1.05 && e.y<p.y){
+            this.wound(e,5,false)
+            this.score+=750
+            label='CRUSH +750'
+          }
+        }
+        break
+    }
+    this.emit({cue,at,label,quip:p.kind})
+  }
+  private wound(e:Enemy,damage:number,head:boolean){
+    if(e.hp<=0 || e.delay>0) return
+    const counter=e.kind==='marksman' && e.frame===3 && e.crisis
+    e.hp=Math.max(0,e.hp-damage)
+    e.flash=8
+    const at={x:e.x,d:e.d,y:e.y+headY(e)}
+    if(head){this.heads++;this.score+=500}
+    if(e.hp>0){
+      this.emit({cue:'hit',at,label:head?'HEAD +500':undefined})
+      if(!head && e.kind!=='boss'){
+        e.crisis=false
+        e.burst=0
+        pose(e,5,22)
+      }
+      return
+    }
+    e.crisis=false
+    pose(e,6,24)
+    this.kills++
+    this.combo=Math.min(5,this.combo+1)
+    this.comboTime=420
+    const reward=points[e.kind]*this.combo+(counter?1000:0)
+    this.score+=reward
+    if(counter) this.counters++
+    this.emit({cue:counter?'counter':'kill',at,
+      label:(counter?'COUNTER ':head?'HEADSHOT ':'')+'+'+(reward+(head?500:0)),
+      quip:counter?'counter':this.combo===5?'combo':head?'head':undefined})
+    if(e.kind==='heavy') this.drop(e)
+  }
+  private hurtPlayer(timeout=false){
+    if(!timeout && (this.protected || this.hurt)) return
+    this.lives--
+    this.combo=0
+    this.hurt=135
+    this.emit({cue:'ouch',label:timeout?'TIME OUT':'HIT',quip:'hit'})
+    if(this.lives<=0){
+      this.transition('over')
+      this.emit({cue:'lose'})
+    }
+  }
+  private warn(e:Enemy){
+    // Space lethal tells so two simultaneous peeks never hide each other.
+    if(this.tick-this.lastWarning<Math.max(53,92-this.node*5)) {
+      e.stateTime=15
+      return
+    }
+    e.crisis=true
+    this.lastWarning=this.tick
+    pose(e,3,84-this.node*3)
+    this.emit({cue:'alarm',at:e})
+  }
+  private lob(e:Enemy,x=e.x){
+    const at={x,y:e.y+headY(e)-.15,d:e.d}
+    this.grenades.push({...at,origin:at,age:0})
+    this.emit({cue:'throw',at})
+  }
+  private updateEnemy(e:Enemy){
+    if(e.delay>0){e.delay--;return}
+    e.age++
+    if(e.flash) e.flash--
+    if(e.frame<2){
+      const t=Math.max(0,1-e.stateTime/(e.kind==='heavy'?115:80))
+      e.frame=Math.floor(e.age/17)%2
+      e.x=e.endX+(e.startX-e.endX)*(1-t)**2
+    }
+    if(e.kind==='boss' && e.hp>0){
+      const stage=e.hp<=8?2:e.hp<=16?1:0
+      e.x=Math.sin(e.age/(89-stage*17))*(.51+stage*.13)
+      if(stage!==this.bossPhase) {
+        this.bossPhase=stage
+        this.nextEnemy=e.age+85
+        this.emit({cue:'explode',at:{...e,y:2},label:'PHASE 0'+(stage+1)})
+      }
+      if(this.nextEnemy && e.age>=this.nextEnemy){
+        this.nextEnemy=0
+        this.spawn([stage===1?'trooper':'marksman',stage===1?6:8])
+      }
+    }
+    if(--e.stateTime>0) return
+    switch(e.frame){
+      case 0:
+      case 1:
+        if(e.kind!=='boss') e.x=e.endX
+        if(e.kind==='marksman') this.warn(e)
+        else pose(e,2,e.kind==='boss'?60:66+Math.round(Math.abs(e.x)*21))
+        break
+      case 2:
+        if(e.kind==='grenadier' || (e.kind==='trooper' && e.cycle===0)){
+          pose(e,3,55)
+        }else this.warn(e)
+        break
+      case 3:{
+        const boss=e.kind==='boss'
+        const live=e.crisis
+        e.cycle++
+        if(e.kind==='grenadier') this.lob(e)
+        else {
+          this.emit({cue:'enemy',at:{...e,y:e.y+headY(e)-.36*e.scale}})
+          if(live) this.hurtPlayer()
+          if(boss && e.burst===0){
+            const i=e.cycle%2
+            const side=e.launchers[i]?i:1-i
+            if(e.launchers[side]) this.lob(e,e.x+armX(side))
+          }
+        }
+        e.crisis=false
+        pose(e,4,14)
+        break
+      }
+      case 4:
+        if((e.kind==='heavy'||e.kind==='boss') && e.burst<2){
+          e.burst++
+          pose(e,3,13)
+        }else{
+          e.burst=0
+          pose(e,2,e.kind==='boss'?86-this.bossPhase*24:e.kind==='grenadier'?245:155-this.node*6)
+        }
+        break
+      case 5: pose(e,2,75); break
+      case 6: pose(e,7,48); break
+    }
+  }
+  private updateCover(){
+    const goal=this.duck?1:0
+    this.velocity+=(goal-this.cover)*.067-this.velocity*.45
+    this.cover+=this.velocity
+    if(Math.abs(this.cover-goal)<.0001) {this.cover=goal;this.velocity=0}
+    if(this.cover>.85 && !this.loading && this.ammo[0]<9){
+      this.loading=36
+      this.emit({cue:'reload'})
+    }
+    if(this.loading && --this.loading===0){
+      this.ammo[0]=9
+      this.emit({cue:'ready'})
+    }
+  }
+  private clear(){
+    for(const p of [...this.pickups]) this.collect(p)
+    this.aim=null
+    this.grenades.length=0
+    this.remaining+=lifeTicks
+    this.score+=1000
+    this.transition('clear')
+    this.emit({cue:'clear'})
+  }
+  step(){
+    if(this.finished) return
+    this.tick++
+    this.elapsed++
+    if(this.hurt) this.hurt--
+    if(this.comboTime && --this.comboTime===0) this.combo=0
+    if(this.phase==='transit'){
+      if(this.elapsed>=this.transitTime){
+        this.transition('combat')
+        this.deploy()
+        this.emit({cue:'action'})
+      }
+      return
+    }
+    if(this.phase==='clear'){
+      this.duck=false
+      this.updateCover()
+      for(const e of this.enemies) this.updateEnemy(e)
+      if(this.elapsed>=170){
+        if(this.node===stage.length-1){
+          this.transition('victory')
+          this.score+=this.lives*5000+Math.floor((this.remaining-lifeTicks)/HZ)*100
+          this.emit({cue:'win'})
+        }else{
+          this.node++
+          this.prepare()
+        }
+      }
+      return
+    }
+    this.updateCover()
+    if(this.cooldown) this.cooldown--
+    if(this.aim && !this.cooldown) this.shoot(this.aim)
+    if(--this.remaining<=0){
+      this.hurtPlayer(true)
+      if(this.finished) return
+      this.remaining=lifeTicks
+    }
+    if(this.remaining<=HZ*6 && this.remaining%HZ===0) this.emit({cue:'low'})
+    for(const p of this.pickups) p.age++
+    for(const e of this.enemies){
+      this.updateEnemy(e)
+      if(this.finished) return
+    }
+    for(let i=this.grenades.length-1;i>=0;i--){
+      const g=this.grenades[i]
+      const t=++g.age/192
+      g.d=g.origin.d*(1-t)+2*t
+      g.x=g.origin.x*(1-t)
+      g.y=g.origin.y*(1-t)+1.2*t+1.52*Math.sin(Math.PI*t)
+      if(g.age===121) this.emit({cue:'alarm',at:g})
+      if(g.age>=192){
+        this.grenades.splice(i,1)
+        this.emit({cue:'explode',at:g})
+        this.hurtPlayer()
+        if(this.finished) return
+      }
+    }
+    if(this.gap){
+      if(--this.gap===0) this.deploy()
+    }else if(!this.enemies.some(e=>e.hp>0)){
+      if(++this.wave===this.level.waves.length) this.clear()
+      else this.gap=76
+    }
+    if(this.enemies.some(e=>e.frame===7 && e.stateTime<=0))
+      this.enemies=this.enemies.filter(e=>e.frame!==7 || e.stateTime>0)
+  }
+
+  static replay(inputs:unknown){
+    if(!Array.isArray(inputs)||!inputs.length||inputs.length>4096) return null
+    const game=new Game()
+    for(const cmd of inputs){
+      if(!Array.isArray(cmd)||cmd.length<2||cmd.length>4||!cmd.every(Number.isSafeInteger)) return null
+      const [tick,action,x,y]=cmd
+      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Gun) return null
+      if(action<=Action.Aim ? cmd.length!==4||Math.abs(x)>5000||Math.abs(y)>15000 :
+        action===Action.Gun ? cmd.length!==3||x<0||x>3 : cmd.length!==2) return null
+      while(game.tick<tick&&!game.finished) game.step()
+      if(game.finished||!game.apply(cmd as Input)) return null
+    }
+    while(!game.finished && game.tick<maxTicks) game.step()
+    if(!game.score||!game.finished) return null
+    return {score:game.score,kills:game.kills,cleared:game.node+Number(game.phase==='victory'),
+      durationMs:Math.floor(game.tick*1000/HZ)}
+  }
+}

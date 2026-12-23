@@ -1,0 +1,159 @@
+import {icons,icon} from './icons'
+import {animateTitle} from './title'
+import {Game,HZ,type Effect} from './game'
+import type {Renderer} from './renderer'
+import {Effects} from './effects'
+import {AudioEngine} from './audio'
+import {bindControls} from './input'
+import {el,format,hud} from './hud'
+import {closePanel,flip,panel,preferences} from './state'
+import {help,pauseMenu,result,settings} from './menu'
+import {Scores} from './scores'
+
+icons()
+const art=animateTitle()
+const effects=new Effects()
+const audio=new AudioEngine()
+const scores=new Scores()
+let renderer:Renderer|undefined
+let game:Game|undefined
+let paused=false,loading=false
+let last=0,carry=0
+let scene=''
+const active=()=>paused||loading||game?.finished?undefined:game
+const resetInputs=bindControls(active,effects,()=>preferences.toggle)
+const deploy=el('deploy') as HTMLButtonElement
+const refresh=()=>{
+  el('sound').innerHTML=icon(preferences.sound?'volume':'mute')
+  el('sound').setAttribute('aria-label',preferences.sound?'Mute audio':'Enable audio')
+  el('best').textContent=format(scores.best)
+  audio.enable(preferences.sound,preferences.music)
+}
+function home(){
+  resetInputs()
+  closePanel()
+  audio.stop()
+  game=undefined
+  paused=false
+  el('hud').hidden=true
+  el('home').hidden=false
+  refresh()
+}
+function soundAndFx(e:Effect){
+  if(!game)return
+  audio.cue(e.cue)
+  effects.event(game,e)
+}
+async function start(){
+  if(loading)return
+  loading=true
+  audio.unlock()
+  audio.cue('button')
+  closePanel()
+  el('home').hidden=false
+  el('hud').hidden=true
+  deploy.disabled=true
+  deploy.innerHTML='DEPLOYING…'
+  resetInputs()
+  game=new Game(soundAndFx)
+  effects.reset()
+  try{
+    if(!renderer){
+      const {Renderer}=await import('./renderer')
+      const instance=new Renderer()
+      await instance.init(el('world'),game)
+      renderer=instance
+    }
+    scores.begin()
+    paused=false
+    scene=''
+    el('hud').hidden=false
+    el('home').hidden=true
+    carry=0
+    last=performance.now()
+  }catch(error){
+    console.error(error)
+    home()
+    panel('VIDEO ERROR','<p>Couldn’t start the 3D renderer. Check that hardware acceleration and WebGPU or WebGL 2 are available.</p><button id="again">TRY AGAIN</button>',closePanel)
+    el('again').onclick=start
+  }finally{
+    loading=false
+    deploy.disabled=false
+    deploy.innerHTML=icon('go')+'TAP TO DEPLOY'
+    if(document.hidden)pause()
+  }
+}
+function pause(){
+  if(!active())return
+  resetInputs()
+  paused=true
+  audio.stop()
+  const resume=()=>{
+    closePanel()
+    paused=false
+    last=performance.now()
+    audio.unlock()
+    audio.play(Math.floor(game!.node/3))
+  }
+  pauseMenu(resume,home,refresh)
+}
+function finish(g:Game){
+  resetInputs()
+  audio.stop()
+  const record=scores.finish(g)
+  const show=()=>result(g,record,start,home,()=>scores.board(show),scores.canPost?()=>scores.entry(g,show):undefined)
+  show()
+}
+function draw(g:Game){
+  const key=g.node+g.phase
+  if(scene!==key){
+    scene=key
+    if(g.phase==='transit'){
+      effects.line(g.level.arrival,g.tick)
+      audio.play(Math.floor(g.node/3))
+    }
+    if(g.phase==='clear')effects.line(g.level.clear,g.tick)
+  }
+  renderer!.render(g,effects.glow(g.tick),preferences.reduced)
+  effects.draw(g,preferences.banter,preferences.reduced)
+  hud(g,preferences.toggle)
+}
+function frame(now:number){
+  const run=active()
+  if(run && renderer){
+    const ms=Math.max(0,now-last)
+    renderer.adapt(ms)
+    carry+=Math.min(.125,ms/1000)*HZ
+    while(carry>=1 && !run.finished){run.step();carry--}
+    draw(run)
+    if(run.finished)finish(run)
+  }else if(!el('home').hidden && !preferences.reduced)art(now)
+  last=now
+  requestAnimationFrame(frame)
+}
+new ResizeObserver(()=>{
+  const root=el('game')
+  renderer?.size(root.clientWidth,root.clientHeight)
+  effects.resize()
+  if(renderer&&game&&!loading)draw(game)
+}).observe(el('game'))
+
+el('pause').onclick=pause
+el('help').onclick=()=>help(closePanel)
+el('scores').onclick=()=>scores.board(closePanel)
+el('settings').onclick=()=>settings(closePanel,refresh)
+el('sound').onclick=()=>{
+  flip('sound')
+  refresh()
+  if(preferences.sound){audio.unlock();audio.cue('button')}
+}
+deploy.onclick=start
+window.addEventListener('keydown',e=>{
+  if(e.repeat||!el('overlay').hidden)return
+  if(e.code==='Escape'||e.code==='KeyP')pause()
+  if(e.code==='Enter'&&!game && !(e.target instanceof HTMLButtonElement))void start()
+})
+window.addEventListener('blur',pause)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+home()
+requestAnimationFrame(frame)

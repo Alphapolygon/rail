@@ -1,0 +1,190 @@
+import * as T from 'three/webgpu'
+import {attribute, clamp, color, float, floor, fract, max, mix, positionView, step, texture, uniform, uv, vec2, vec3} from 'three/tsl'
+import type { Game } from './game'
+import { armX, armY } from './combat'
+import { EYE, FOCAL } from './stage'
+import { atlasWidth, bake } from './textures'
+import { city } from './city'
+import { props, roles, spriteSheet } from './sprites'
+
+function shade(flash:ReturnType<typeof intensity>, lighting:ReturnType<typeof sectorLight>) {
+  const d=positionView.z.negate()
+  const pulse=flash.mul(clamp(float(1).sub(d.mul(.05)),0,1))
+  const brightness=lighting.sub(clamp(d.mul(.018),0,.64)).add(pulse)
+  return floor(clamp(brightness,.12,1.35).mul(32)).div(32)
+}
+function sectorLight(){ return attribute('sector','float') }
+function intensity(){ return uniform(0) }
+
+function makeWorld(tex:T.Texture,flash:ReturnType<typeof intensity>,dark:ReturnType<typeof intensity>){
+  const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide})
+  const rect=attribute('tileRect','vec4')
+  const sampled=texture(tex,rect.xy.add(fract(uv()).mul(rect.zw)))
+  const strength=shade(flash,sectorLight()).mul(float(1).sub(dark))
+  const lit=mix(color(0x0b091c),sampled.rgb.mul(strength),clamp(strength.add(.16),0,1))
+  mat.colorNode=mix(lit,sampled.rgb.mul(1.16),step(.5,sampled.a))
+  return mat
+}
+
+const count=56
+class SpriteBatch {
+  sheet=new T.CanvasTexture(spriteSheet())
+  data=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
+  fx=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
+  obj=new T.Object3D()
+  mesh:T.InstancedMesh
+  constructor(flash:ReturnType<typeof intensity>){
+    this.sheet.colorSpace=T.SRGBColorSpace
+    this.sheet.minFilter=this.sheet.magFilter=T.NearestFilter
+    this.sheet.generateMipmaps=false
+    const mat=new T.MeshBasicNodeMaterial({transparent:true,alphaTest:.1,side:T.DoubleSide,forceSinglePass:true})
+    const frames=attribute('frameData','vec4')
+    const effects=attribute('spriteFx','vec4')
+    const u=mix(uv().x,float(1).sub(uv().x),step(frames.y,0))
+    const sample=texture(this.sheet,vec2(frames.x.add(u),float(7).sub(frames.z).add(uv().y)).div(8))
+    const depth=positionView.z.negate()
+    const strength=floor(clamp(effects.z.sub(depth.mul(.018)).add(flash),.35,1.3).mul(32)).div(32)
+    const lit=sample.rgb.mul(strength)
+    const alarm=vec3(max(lit.r,.8),lit.g.mul(.4),lit.b.mul(.32))
+    mat.colorNode=mix(mix(lit,alarm,effects.y.mul(.56)),vec3(1.4,1.4,1.4),effects.x)
+    mat.opacityNode=sample.a.mul(frames.w)
+    const geometry=new T.PlaneGeometry(1,1)
+    geometry.translate(0,.5,0)
+    geometry.setAttribute('frameData',this.data)
+    geometry.setAttribute('spriteFx',this.fx)
+    this.mesh=new T.InstancedMesh(geometry,mat,count)
+    this.mesh.frustumCulled=false
+    this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  }
+  private draw(x:number,y:number,d:number,w:number,h:number,frame:number,row:number,flip=1,fade=1,hit=0,alarm=0,light=1.2,yaw=0,flat=false) {
+    const i=this.mesh.count++
+    this.obj.position.set(x,y,-d)
+    this.obj.rotation.set(flat?-Math.PI/2:0,yaw,0)
+    this.obj.scale.set(w,h,1)
+    this.obj.updateMatrix()
+    this.mesh.setMatrixAt(i,this.obj.matrix)
+    this.data.setXYZW(i,frame,flip,row,fade)
+    this.fx.setXYZW(i,hit,alarm,light,0)
+  }
+  sync(game:Game,cam:T.Camera){
+    this.mesh.count=0
+    for(const e of game.enemies){
+      if(e.delay>0 || e.stateTime<=0)continue
+      const k=e.scale
+      const fade=e.frame===7?Math.max(0,e.stateTime/48):1
+      // Only yaw around the up axis. The feet stay planted on high decks.
+      const yaw=Math.atan2(cam.position.x-e.x,cam.position.z+e.d)
+      this.draw(e.x,e.y+.018,e.d-.35*k,1.4*k,.83*k,6,6,1,fade,0,0,1,0,true)
+      this.draw(e.x,e.y,e.d,2*k,2*k,e.frame,roles.indexOf(e.kind),e.flip,fade,e.flash/8,+e.crisis,1.28,yaw)
+      if(e.kind==='boss' && e.hp>0){
+        for(let i=0;i<2;i++){
+          if(e.launchers[i])this.draw(e.x+armX(i),e.y+armY-.49,e.d-.1,.94,1,5,6)
+        }
+      }
+    }
+    for(const p of game.props){
+      if(p.destroyed)continue
+      if(p.kind==='drum'||p.kind==='hydrant')this.draw(p.x,.012,p.d-.25,p.width*1.65,.48,6,6,1,1,0,0,1,0,true)
+      const width=p.kind==='drum'?p.width*1.51:p.kind==='hydrant'?p.width*1.24:p.width
+      this.draw(p.x,p.y,p.d,width,p.height,props.indexOf(p.kind),6)
+    }
+    this.mesh.instanceMatrix.needsUpdate=this.data.needsUpdate=this.fx.needsUpdate=true
+  }
+}
+
+const point=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
+const ease=(t:number)=>t*t*(3-2*t)
+export class Renderer {
+  private gpu=new T.WebGPURenderer({alpha:false, antialias:false})
+  private scene=new T.Scene()
+  private camera=new T.PerspectiveCamera(71,9/16,.08,110)
+  private flash=intensity()
+  private dark=intensity()
+  private sprites=new SpriteBatch(this.flash)
+  private world?:T.Mesh
+  private node=-1
+  private atlas=new T.DataTexture(new Uint8Array(atlasWidth*atlasWidth*4),atlasWidth,atlasWidth)
+  private path=new T.CatmullRomCurve3()
+  private look=new T.CatmullRomCurve3()
+  private width=0
+  private height=0
+  private ratio=1
+  private cap=1
+  private slow=0
+  private fast=0
+  private material=makeWorld(this.atlas,this.flash,this.dark)
+  async init(parent:HTMLElement,game:Game){
+    this.atlas.colorSpace=T.SRGBColorSpace
+    this.atlas.magFilter=T.NearestFilter
+    this.atlas.minFilter=T.NearestMipmapLinearFilter
+    this.atlas.generateMipmaps=true
+    this.atlas.anisotropy=4
+    this.scene.background=new T.Color(0x0c0e2b)
+    this.scene.add(this.sprites.mesh)
+    await this.gpu.init()
+    const canvas=this.gpu.domElement
+    canvas.dataset.renderer=this.gpu.coordinateSystem===T.WebGPUCoordinateSystem?'WebGPU':'WebGL2'
+    parent.replaceChildren(canvas)
+    this.size(parent.clientWidth,parent.clientHeight)
+    this.enter(game)
+    await this.gpu.compileAsync(this.scene,this.camera)
+    this.render(game,0,false)
+  }
+  private enter(game:Game){
+    this.node=game.node
+    this.atlas.image.data=bake(game.level,this.node)
+    this.atlas.needsUpdate=true
+    if(this.world){
+      this.scene.remove(this.world)
+      this.world.geometry.dispose()
+    }
+    this.world=new T.Mesh(city(this.node),this.material)
+    this.scene.add(this.world)
+    const s=this.node%2 ? -1 : 1
+    const high=this.node%3===2
+    this.path.points=[
+      point(s*1.6,high?4.6:1.04,6),
+      point(s*.34,high?3.3:1.37,3.8),
+      point(-s*.45,1.88,1.65),
+      point(0,EYE,0)
+    ]
+    this.look.points=[point(-s*1.6,3,-7),point(s*.8,3.8,-9),point(0,2.4,-9),point(0,EYE,-10)]
+    this.sprites.sync(game,this.camera)
+  }
+  size(w:number,h:number){
+    this.width=w;this.height=h
+    this.camera.aspect=w/h
+    this.camera.fov=360/Math.PI*Math.atan(h/(2*w*FOCAL))
+    this.camera.updateProjectionMatrix()
+    this.cap=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.75:2,780/w)
+    this.setRatio(this.cap)
+  }
+  private setRatio(value:number){
+    this.ratio=value
+    this.gpu.setSize(Math.round(this.width*value),Math.round(this.height*value),false)
+    this.fast=this.slow=0
+  }
+  adapt(ms:number){
+    this.slow=ms>18?this.slow+1:Math.max(0,this.slow-2)
+    this.fast=ms<17.5?this.fast+1:0
+    if(this.slow>24 && this.ratio>.65)this.setRatio(Math.max(.65,this.ratio*.8))
+    if(this.fast>210 && this.ratio<this.cap)this.setRatio(Math.min(this.cap,this.ratio*1.14))
+  }
+  render(game:Game,pulse:number,reduced:boolean){
+    if(game.node!==this.node)this.enter(game)
+    const cam=this.camera
+    if(game.phase==='transit' && !reduced){
+      const t=ease(game.elapsed/game.transitTime)
+      cam.position.copy(this.path.getPoint(t))
+      cam.position.y+=Math.sin(t*23)*.04
+      cam.lookAt(this.look.getPoint(t))
+    }else{
+      cam.position.set(0,EYE-game.cover*.65,game.cover*.25)
+      cam.rotation.set(0,0,game.roll)
+    }
+    this.flash.value=pulse
+    this.dark.value=game.props.some(p=>p.kind==='lamp'&&p.destroyed)?.26:0
+    this.sprites.sync(game,cam)
+    this.gpu.render(this.scene,this.camera)
+  }
+}

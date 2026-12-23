@@ -1,0 +1,357 @@
+import type {Cue,Effect,Game} from './game'
+import {armX,armY,headY,project,type Aim,type Body} from './combat'
+import {guns,hp} from './stage'
+import {lines, type Quip} from './quips'
+import {weaponArt,reloadArt} from './weapon'
+import {randomSequence} from './textures'
+
+interface Burst {
+  x:number
+  y:number
+  cue:Cue
+  label?:string
+  start:number
+  life:number
+  seed:number
+}
+const dark='#07091e',white='#fffcdf',gold='#ffc42f',red='#ff3026',aqua='#60efff'
+const redCues: Cue[]=['enemy','ouch','blocked']
+const impacts:Cue[]=['bang','gun','pellet','blast']
+const colors:Partial<Record<Cue,string[]>>={
+  glass:['#8cd4ed','#eeeeff','#66d8ff'],
+  water:['#2277d3','#61dbc8','#95fffe'],
+  crack:['#59596c','#9c98a7','#b8acae'],
+  fall:[white,gold,red],
+  kill:['#ff5429','#dd2537','#ffab21'],
+  counter:[gold,white,'#ff4323'],
+  explode:['#ff6114',gold,red],
+  hit:[gold,white,'#ff542a'],
+  impact:[gold,white,'#b39889'],
+  blocked:[white,aqua,gold]
+}
+const weapons=guns.map((_,i)=>[weaponArt(i),weaponArt(i,3),weaponArt(i,6)])
+const loading=reloadArt()
+const W=540
+const barricade=(()=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=W/2;canvas.height=224
+  const c=canvas.getContext('2d')!
+  const random=randomSequence(457)
+  const r=(f:string,x:number,y:number,w:number,h:number)=>{
+    c.fillStyle=f;c.fillRect(x,y,w,h)
+  }
+  r('#13142a',0,0,270,224)
+  for(let i=0;i<3;i++){
+    const x=i*92-4
+    r('#39405b',x,3,90,219);r('#757e97',x,4,88,2);r('#24273c',x,12,89,6)
+    r('#535871',x,14,89,2);r('#252c47',x+2,29,85,180);r('#191c34',x+4,32,82,178)
+    for(let j=0;j<4;j++)r('#373e53',x+8,46+j*8,72,5)
+    for(const k of [6,79]){
+      r('#09091a',x+k,18,4,4);r('#798299',x+k,18,3,2)
+    }
+  }
+  for(let i=0;i<2300;i++)r('#03091a22',Math.floor(random()*270),Math.floor(random()*120),1+Math.floor(random()*4),1)
+  r('#0c0f1f',0,1,270,2)
+  for(let j=0;j<7;j++)for(let i=-1;i<20;i++)r('#df9926',i*15-j,5+j,7,1)
+  return canvas
+})()
+
+export class Effects {
+  private canvas=document.querySelector<HTMLCanvasElement>('#effects')!
+  private c=this.canvas.getContext('2d')!
+  private H=960
+  private pieces:Burst[]=[]
+  private lastShot=-999
+  private firedGun=0
+  private blast=-999
+  private lastLine=-999
+  private text=''
+  private serial:Partial<Record<Quip,number>>={}
+  private aim:Aim={u:0,v:0,touch:false}
+  cursor:Aim|null=null
+  constructor(){this.resize()}
+  resize(){
+    this.canvas.width=W
+    this.H=this.canvas.height=Math.round(W*this.canvas.clientHeight/this.canvas.clientWidth)
+    this.c.imageSmoothingEnabled=false
+    this.pieces=[]
+  }
+  reset(){
+    this.lastShot=this.lastLine=this.blast=-999
+    this.text=''
+    this.pieces=[]
+  }
+  line(str:string,tick:number){
+    this.text=str
+    this.lastLine=tick
+  }
+  glow(tick:number){
+    return Math.max(0,.35*(1-(tick-this.lastShot)/9),.63*(1-(tick-this.blast)/23))
+  }
+  private locate(game:Game,at:Body,dy=0,dx=0){
+    const p=project(game,at,dy,dx)
+    return {x:Math.round((p.u+.5)*W),y:Math.round(this.H/2+p.v*W),s:p.scale*W}
+  }
+  event(game:Game,{cue,at,label,quip,aim}:Effect){
+    const {tick}=game
+    if(quip && tick-this.lastLine>248){
+      const index=this.serial[quip]??Math.floor(Math.random()*lines[quip].length)
+      this.line(lines[quip][index],tick)
+      this.serial[quip]=(index+1)%lines[quip].length
+    }
+    if(aim && impacts.includes(cue)){
+      this.lastShot=tick
+      this.aim=aim
+      this.firedGun=game.gun
+    }
+    if(cue==='explode')this.blast=tick
+    if(at||aim||label){
+      const pos=at?this.locate(game,at):aim?{x:(.5+aim.u)*W,y:this.H/2+aim.v*W}:{x:W/2,y:this.H*.55}
+      const life=cue==='water'?218:cue==='impact'?390:label?92:cue==='enemy'?16:impacts.includes(cue)?19:66
+      this.pieces.push({x:pos.x,y:pos.y,cue,label,start:tick,life,seed:tick*17+2})
+    }
+  }
+  private rect(x:number,y:number,w:number,h:number,color:string){
+    this.c.fillStyle=color
+    this.c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
+  }
+  private textAt(str:string,x:number,y:number,size:number,color=white,maxW=W-30){
+    const c=this.c
+    c.font='800 '+size+'px Oxanium, sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.strokeStyle=dark
+    c.lineJoin='round'
+    c.lineWidth=5
+    c.strokeText(str,x,y,maxW)
+    c.fillStyle=color
+    c.fillText(str,x,y,maxW)
+  }
+  private halo(x:number,y:number,r:number,f:string){
+    const c=this.c,g=c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,f+'cc');g.addColorStop(.52,f+'45');g.addColorStop(1,f+'00')
+    c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+  }
+  private circle(x:number,y:number,r:number,col:string,width:number,start=0,end=Math.PI*2){
+    const c=this.c
+    c.beginPath();c.arc(x,y,r,start,end)
+    c.strokeStyle=col;c.lineWidth=width;c.stroke()
+  }
+  private cross(x:number,y:number,r:number,col:string,width:number){
+    this.circle(x,y,r,col,width)
+    for(const s of [-1,1]){
+      this.rect(x+s*r-r*.35,y-width/2,r*.7,width,col)
+      this.rect(x-width/2,y+s*r-r*.35,width,r*.7,col)
+    }
+  }
+  private fireball(x:number,y:number,r:number,k:number){
+    const color=['#ff3b0d','#ff8a17','#ffde2b','#fff9af']
+    this.halo(x,y,r*1.6,'#ff4422')
+    const random=randomSequence(94+k)
+    const lobes=Array.from({length:11},()=>[random()-.5,random()-.5,.2+random()*.42])
+    for(let j=0;j<4;j++){
+      for(const [a,b,size] of lobes){
+        const scale=size*(1-j*.19)*r
+        const l=Math.round((x+a*r)/5)*5,t=Math.round((y+b*r)/5)*5
+        for(let i=-scale;i<scale;i+=6){
+          const half=Math.floor(Math.sqrt(scale*scale-i*i)/5)*5
+          this.rect(l-half,t+i,half*2,7,color[j])
+        }
+      }
+    }
+  }
+  private burst(b:Burst,tick:number){
+    const {x,y,cue,label,life,seed}=b
+    const age=tick-b.start, t=age/life
+    const c=this.c
+    if(impacts.includes(cue)){
+      c.globalAlpha=1-t
+      this.circle(x,y,8+Math.floor(t*3)*6,white,3)
+      this.rect(x-2,y-2,5,5,gold)
+    }else if(cue==='impact'){
+      if(age<12)this.halo(x,y,15,white)
+      this.rect(x-5,y-3,10,7,'#9b93ab');this.rect(x-4,y-4,8,7,dark)
+    }else if(cue==='enemy'){
+      this.halo(x,y,50,'#ff752e')
+      c.globalAlpha=1-t
+      c.beginPath();c.moveTo(x,y)
+      c.lineTo(seed%3?W:0,this.H*.66)
+      c.strokeStyle=gold;c.lineWidth=3;c.stroke()
+    }else if(cue==='explode' && age<50){
+      const k=Math.floor(age/10)
+      c.globalAlpha=1-.12*k
+      this.fireball(x,y-k*9,[42,86,115,98,69][k],k)
+    }else if(cue==='fall'){
+      const h=y+Math.min(190,t*t*1200)
+      this.rect(x-39,h,78,23,'#412338')
+      this.rect(x-34,h+6,68,10,gold)
+    }
+    const palette=colors[cue]
+    if(palette){
+      const rand=randomSequence(seed)
+      const water=cue==='water'
+      const len=water?80:cue==='explode'?64:cue==='glass'?46:18
+      const k=water?t:age/(cue==='explode'?82:48)
+      c.globalAlpha=Math.max(0,1-k*k)
+      if(k<1)for(let i=0;i<len;i++){
+        const f=water?(t*4+rand())%1:k
+        const rx=(rand()-.5)*f*(water?76:len*6)
+        const height=water?430:rand()*220
+        const ry=-height*f+(water?320:220)*f*f
+        const size=Math.floor(rand()*5)+2
+        this.rect(x+rx,y+ry,size,water||cue==='glass'?size*2:size,palette[i%3])
+      }
+    }
+    if(label){
+      const n=age/92
+      c.globalAlpha=Math.min(1,Math.max(0,(1-n)*4))
+      const half=Math.min(144,label.length*6.4)
+      this.textAt(label,Math.max(half+7,Math.min(W-half-7,x)),Math.max(this.H*.185,y-61-n*38),
+        cue==='ouch'?40:23,redCues.includes(cue)?'#ff7557':cue==='pickup'?aqua:gold,2*half)
+    }
+    c.globalAlpha=1
+  }
+  private targets(game:Game){
+    const t=game.tick
+    for(const e of game.enemies){
+      if(e.delay||e.hp<=0)continue
+      const {x,y,s}=this.locate(game,e,headY(e))
+      if(e.kind==='boss'){
+        for(let i=0;i<2;i++)if(e.launchers[i]){
+          const a=this.locate(game,e,armY,armX(i))
+          this.cross(a.x,a.y,28,gold,2)
+          for(let j=0;j<e.launchers[i];j++)this.rect(a.x-15+j*11,a.y-42,9,5,gold)
+        }
+      } else if(hp[e.kind]>1){
+        const width=hp[e.kind]*12
+        this.rect(x-width/2-2,y-.31*s-10,width+3,8,dark)
+        for(let j=0;j<e.hp;j++)this.rect(x-width/2+j*12,y-.31*s-8,10,4,gold)
+      }
+      if(e.crisis){
+        const r=Math.max(34,s*.39*e.scale)+e.stateTime*.18
+        this.halo(x,y,r*1.4,'#ff1512')
+        this.cross(x,y,r,dark,8)
+        this.cross(x,y,r,red,5)
+        this.circle(x,y,r-4,white,3,-Math.PI/2,Math.PI*(2*e.stateTime/(84-game.node*3)-.5))
+        this.rect(x-r*.32,y-3,r*.64,6,'#fff7bd')
+        this.textAt('!',x,y-r-15,30,'#ff3c28')
+      }
+    }
+    for(const p of game.pickups){
+      const {x,y}=this.locate(game,p,Math.sin(t*.06)*.075)
+      this.halo(x,y,47,aqua)
+      this.rect(x-38,y-17,76,34,aqua)
+      this.rect(x-36,y-15,72,30,'#09233d')
+      this.textAt(guns[p.gun],x,y+1,17,aqua,66)
+    }
+    for(const g of game.grenades){
+      const {x,y}=this.locate(game,g)
+      const r=26+g.age*.044
+      this.halo(x,y,62,'#fa3e0a')
+      this.circle(x,y,r,dark,6)
+      this.circle(x,y,r,red,4)
+      this.circle(x,y,r,white,4,-Math.PI/2,Math.PI*(1.5-2*g.age/192))
+      this.rect(x-15,y-13,30,31,black)
+      this.rect(x-10,y-20,20,7,'#cad9ff')
+      this.rect(x-12,y-11,24,26,'#95a531')
+      this.rect(x-12,y-6,24,8,t%20<10?red:white)
+      this.rect(x-2,y-11,4,26,black)
+    }
+  }
+  private foreground(game:Game,reduced:boolean){
+    const c=this.c
+    const t=game.tick
+    const y=this.H*(.805-.324*game.cover)
+    const aim=this.cursor??this.aim
+    const age=t-this.lastShot
+    const kick=age>=19||reduced?0:Math.sin(Math.PI*(age/19)**.5)
+    const x=W*(.525+aim.u*.115)+kick*16
+    const lift=(game.phase==='transit'?Math.min(1,(game.transitTime-game.elapsed)/42):0)
+    const weaponY=this.H*.81-168+game.cover*12-26*kick+lift*180+(reduced?0:Math.sin(t/45)*3)
+    c.drawImage(barricade,0,y,W,448)
+    if(game.cover>.75){
+      const labelX=game.reloading?111:W/2
+      this.textAt(game.reloading?'RELOADING':'IN COVER',labelX,y+58,25,aqua)
+      if(game.reloading){
+        this.rect(labelX-60,y+75,120,5,dark)
+        this.rect(labelX-60,y+75,120*game.reloadPhase,5,aqua)
+      }
+    }
+    if(age<9){
+      c.globalAlpha=1-age/9
+      this.halo(x+42,weaponY+19,115,'#ff7120')
+      this.fireball(x+42,weaponY+19,42,Math.floor(age/3))
+      c.globalAlpha=1
+    }
+    if(game.reloading && game.cover>.45){
+      const progress=game.reloadPhase
+      const slide=progress<.7?1:Math.max(0,1-(progress-.7)*5)
+      const drop=progress<.4?1:Math.max(0,1-(progress-.4)*3.3)
+      c.save()
+      c.translate(W*.665,this.H*.65)
+      c.rotate(.10+Math.sin(progress*Math.PI)*.21)
+      c.scale(2.21,2.21)
+      c.translate(-82,-57)
+      c.drawImage(loading.grip,0,0)
+      c.drawImage(loading.slide,Math.round(slide*11),0)
+      if(progress<.54)c.drawImage(loading.mag,progress*41,progress*180)
+      c.translate(-drop*53,drop*14-8)
+      c.drawImage(loading.mag,0,0)
+      c.drawImage(loading.hand,0,0)
+      c.restore()
+    }else{
+      c.save()
+      c.translate(x+100,weaponY+100)
+      c.rotate(kick*.19+game.cover*.18)
+      const slide=age<3?2:age<8?1:!game.ammo[0]&&game.gun===0?2:0
+      c.drawImage(weapons[age<10?this.firedGun:game.gun][slide],-100,-100,202,200)
+      c.restore()
+    }
+    if(age>=1&&age<38 && this.firedGun!==3){
+      c.save()
+      c.translate(x+111+age*4.4,weaponY+46-4.1*age+.13*age*age)
+      c.rotate(age*.35)
+      this.rect(-10,-5,20,10,dark);this.rect(-9,-4,18,8,'#ce6d21')
+      this.rect(-9,-3,18,3,gold);this.rect(5,-4,2,8,white)
+      c.restore()
+    }
+    if(this.cursor && game.phase==='combat' && !game.duck){
+      const px=W*(aim.u+.5),py=this.H/2+aim.v*W
+      this.cross(px,py,15,dark,5);this.cross(px,py,15,white,2)
+      this.rect(px-2,py-2,4,4,red)
+    }
+  }
+  draw(game:Game,banter:boolean,reduced:boolean){
+    const c=this.c
+    c.clearRect(0,0,W,this.H)
+    if(game.phase==='combat')this.targets(game)
+    this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact'))
+    for(const p of this.pieces)this.burst(p,game.tick)
+    this.foreground(game,reduced)
+    if(game.hurt){
+      const f=game.hurt/135
+      c.globalAlpha=f
+      const g=c.createRadialGradient(270,this.H/2,150,270,this.H/2,this.H*.55)
+      g.addColorStop(0,'#ff000000');g.addColorStop(1,'#ff1515d9')
+      c.fillStyle=g;c.fillRect(0,0,W,this.H)
+      c.globalAlpha=1
+    }
+    const age=game.tick-this.lastLine
+    if(banter && this.text && age<255){
+      const y=this.H*.141
+      c.globalAlpha=Math.min(1,(255-age)/38)
+      const width=Math.min(W-20,this.text.length*10.8+42)
+      this.rect((W-width)/2,y-17,width,34,'#080a1eda')
+      this.rect((W-width)/2,y-17,4,34,gold)
+      this.textAt('“'+this.text+'”',W/2,y+2,19,white,width-19)
+      c.globalAlpha=1
+    }
+    if(game.phase==='transit' || game.phase==='clear'){
+      const fade=game.phase==='transit'?1-game.elapsed/32:(game.elapsed-142)/28
+      if(fade>0){
+        c.globalAlpha=fade;this.rect(0,0,W,this.H,dark);c.globalAlpha=1
+      }
+    }
+  }
+}
+const black='#040717'
