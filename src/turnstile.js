@@ -29,16 +29,25 @@ function loadWidget(){
 export async function challenge(sitekey,id,signal){
   const api=await loadWidget()
   signal.throwIfAborted()
+  const check=document.createElement('dialog')
+  check.id='score-check'
+  check.setAttribute('aria-label','Verify score')
   const host=document.createElement('div')
-  host.id='score-check'
-  document.body.appendChild(host)
+  const back=document.createElement('button')
+  back.textContent='CANCEL VERIFICATION'
+  check.append(host,back)
+  document.body.appendChild(check)
   let widget,timer,cancel
   try{
+    check.showModal()
     return await new Promise((resolve,reject)=>{
       cancel=()=>{
-        reject(new Error('Verification interrupted'))
+        reject(new Error('Verification interrupted. You can try again.'))
         return true
       }
+      back.onclick=cancel
+      check.oncancel=cancel
+      check.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()}
       signal.addEventListener('abort',cancel,{once:true})
       timer=setTimeout(cancel,120000)
       widget=api.render(host,{
@@ -51,6 +60,7 @@ export async function challenge(sitekey,id,signal){
     clearTimeout(timer)
     signal.removeEventListener('abort',cancel)
     if(widget!==undefined) api.remove(widget)
-    host.remove()
+    check.close()
+    check.remove()
   }
 }

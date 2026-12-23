@@ -1,0 +1,52 @@
+# Crisis Vector • Operation Silent Night
+
+[Play on GitHub Pages](https://alphapolygon.github.io/rail/)
+
+Krampus stole Santa’s sleigh. Fight through Tinsel Town, the Workshop and the Sleighport Roof in a nine-stop portrait rail shooter. Shoot dark elves, duck to refill a nine-round pistol, and watch for red sights. Those shots hurt when the countdown ring closes. Intercept flying ornaments or take cover before they explode.
+
+## Controls
+
+| Action | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Fire | Left click | Tap in the playfield |
+| Fire SMG | Hold and aim | Hold and drag |
+| Cover and reload | Hold Space or right mouse | Hold the pedal |
+| Switch while in cover | Wheel or 1–4 | Tap the weapon name |
+| Pause | P, Escape or pause icon | Pause icon |
+
+Settings includes toggle cover, reduced camera motion, sound, music and one-liners. The clock keeps running in cover. Clearing a stop adds 15 seconds. Headshots do double damage and add 500 points. Counter a red marksman during a warning for another 1,000. Consecutive kills multiply the kill award up to 5×. A miss, damage or a gap of 3.5 seconds ends the streak.
+
+Shoot fuel drums, hanging lights, hydrants, cracked walls and glass. Yellow elves drop limited ammunition. Shoot a pickup to equip it early or collect it automatically at the end of the stop. Each brass launcher on Krampus can be destroyed separately.
+
+## Run locally
+
+Use Node.js 22.13 or later in the Node 22 series and npm. In PowerShell, run these from the repository root.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [the local game](http://127.0.0.1:5188/rail/). Use a browser with WebGPU or WebGL 2. Sound starts on a user gesture. The local build stores device scores and preferences in browser storage. See [online scores](CLOUDFLARE.md) for a local Worker.
+
+```powershell
+npm.cmd test
+npm.cmd run build
+npm.cmd run test:browser
+```
+
+The last command serves the built files on a separate local port, then runs the desktop and phone layouts in headless Chrome. It requires installed Chrome. Set `PLAYWRIGHT_CHROMIUM=1` to use Playwright's installed Chromium instead. Screenshots go to the ignored `.test/browser/` directory. Run `npm.cmd run preview` to serve the built game yourself after stopping the dev server.
+
+## Publish
+
+[The Pages workflow](.github/workflows/pages.yml) runs tests and builds on pushes and pull requests. The main branch deploys only `dist/`. Use **Settings → Pages → Source → GitHub Actions**. The project path is `/rail/` in [vite.config.ts](vite.config.ts). For a fork, adjust the base path, allowed origin, widget hostname and score service. The public Actions variable `VITE_SCORE_ORIGIN` is read at build time. Rerun the workflow after changing it.
+
+A game-only visual change needs a Pages deployment. A change to scoring, timing, controls, spawns or hitboxes also needs a replay version bump and a matching Worker deployment.
+
+## Structure
+
+- [game.ts](src/game.ts), [combat.ts](src/combat.ts) and [stage.ts](src/stage.ts) implement the fixed 120 Hz simulation shared by the client and verifier. Hits use camera-space analytical tests against actor volumes and the handful of blocking prop and platform planes.
+- [renderer.ts](src/renderer.ts) uses Three.js WebGPU with its WebGL 2 fallback. [city.ts](src/city.ts) builds batched geometry. [textures.ts](src/textures.ts) bakes deterministic surfaces with emissive masks. [sprites.ts](src/sprites.ts) packs eight poses, costume palettes and procedural props. [effects.ts](src/effects.ts) draws foreground weapons, weather, particles and warning rings.
+- The title illustration, character poses and foreground hand sprites are original generated artwork, served locally as WebP files. The lettering, HUD, props, environments and effects are generated from code or SVG. Oxanium and Space Mono ship through Fontsource under their SIL Open Font Licenses. See the license files under `node_modules/@fontsource/`.
+- [audio.ts](src/audio.ts) synthesizes the score and effects with Web Audio. No streaming media or runtime art CDN is required.
+- The [Worker](worker/index.js), [proof checks](worker/protection.js) and [Turnstile loader](src/turnstile.js) adapt the separate ski project's score design. No ski data or credentials are required.

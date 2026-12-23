@@ -100,4 +100,6 @@
   .top { padding-top:max(3cqh,env(safe-area-inset-top)) }
   #banner.empty { top:69% }
 }
-
+#pedal.walking { color:var(--ice); cursor:default; background:#101a31; letter-spacing:.25cqw; font-size:4cqw }
+#pedal.walking svg { transform:rotate(180deg); color:var(--ice) }
+#pedal.walking kbd { display:none }

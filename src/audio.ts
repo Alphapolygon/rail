@@ -64,6 +64,11 @@ export class AudioEngine {
     if(!this.ctx || !this.on)return
     const tone=this.tone.bind(this),hiss=this.hiss.bind(this)
     switch(name){
+      case 'foot':
+        tone(122,51,.115,.15,'triangle')
+        hiss(this.section===1?1500:820,.16,.19)
+        hiss(4200,.086,.059,.046,'bandpass')
+        break
       case 'button':tone(710,1380,.08,.09,'square');break
       case 'bang': case 'gun':case 'blast':case 'pellet':{
         const long=name==='pellet'||name==='blast'
@@ -110,6 +115,13 @@ export class AudioEngine {
       }
     }
   }
+  // The short inharmonic overtones give each chime a metallic attack.
+  private bell(hz:number,d:number){
+    this.tone(hz,hz,.78,.066,'sine',d)
+    this.tone(hz*2.01,hz*2.01,.36,.025,'sine',d)
+    this.tone(hz*2.71,hz*2.71,.19,.014,'sine',d)
+    this.hiss(6900,.05,.024,d,'bandpass')
+  }
   // Look ahead two sixteenths on the audio clock instead of timing music
   // with the display. The rooftop shifts the bass pattern up a fourth.
   private schedule=()=>{
@@ -129,7 +141,15 @@ export class AudioEngine {
           this.tone(f,f,.22,.07,'sawtooth',d)
           this.tone(f*.5,f*.5,.23,.09,'sine',d)
         }
-        if([1,5,7,11,14].includes(n%16)){
+        if(n%16===0||n%16===3||n%16===6){
+          const ratio=n%16===0?16:n%16===3?12:n<48?18:15
+          this.bell(root*ratio,d)
+        }
+        if(n%8===6){
+          this.hiss(7600,.13,.048,d,'highpass')
+          this.hiss(8300,.095,.03,d+.049,'highpass')
+        }
+        if([7,11,14].includes(n%16)){
           const freq=root*[8,12,16,12,8,12,6,9][Math.floor(n/2)%8]
           this.tone(freq,freq,.24,.055,'triangle',d)
           this.tone(freq*1.005,freq*1.005,.35,.026,'triangle',d+.095)

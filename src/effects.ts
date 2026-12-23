@@ -276,13 +276,15 @@ export class Effects {
   private foreground(game:Game,reduced:boolean){
     const c=this.c
     const t=game.tick
-    const y=this.H*(.805-.324*game.cover)
+    const walking=Math.min(1,game.walk*7,(1-game.walk)*7)
+    const step=reduced?0:walking*Math.sin(Math.PI*game.elapsed/36)
+    const y=this.H*(.805-.324*game.cover+walking*.23)
     const aim=this.cursor??this.aim
     const age=t-this.lastShot
     const kick=age>=19||reduced?0:Math.sin(Math.PI*(age/19)**.5)
-    const x=W*(.562+aim.u*.09)+kick*9
+    const x=W*(.562+aim.u*.09)+kick*9+step*17-walking*34
     const lift=(game.phase==='transit'?Math.min(1,(game.transitTime-game.elapsed)/42):0)
-    const weaponY=this.H*.81-184+game.cover*12-21*kick+lift*180+(reduced?0:Math.sin(t/45)*3)
+    const weaponY=this.H*.81-184+game.cover*12-21*kick+lift*180+walking*61+step*step*14+(reduced?0:Math.sin(t/45)*3)
     c.drawImage(barricade,0,y,W,448)
     if(game.cover>.75){
       const labelX=game.reloading?111:W/2
@@ -329,7 +331,7 @@ export class Effects {
     }else{
       c.save()
       c.translate(x+142,weaponY+150)
-      c.rotate(.05+kick*.145+game.cover*.15)
+      c.rotate(.05+kick*.145+game.cover*.15-walking*.13+step*.041)
       const gun=age<10?this.firedGun:game.gun
       const size=gun===0?222:243
       const sw=hands.naturalWidth/2,sh=hands.naturalHeight/2
@@ -355,7 +357,7 @@ export class Effects {
     c.clearRect(0,0,W,this.H)
     if(game.node<3||game.node>=6)this.snow(game,reduced)
     if(game.phase==='combat')this.targets(game)
-    this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact'))
+    this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact') && !(game.walk>.13 && !p.label))
     for(const p of this.pieces)this.burst(p,game.tick)
     this.foreground(game,reduced)
     if(game.hurt){
@@ -384,4 +386,3 @@ export class Effects {
     }
   }
 }
-

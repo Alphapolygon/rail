@@ -8,8 +8,8 @@ export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
   game.input(Action.Release)
 }
 
-export function play(touch=false,delay=32){
-  const g=new Game()
+export function play(touch=false,delay=32,rules?:number){
+  const g=new Game(undefined,rules)
   let fire=0
   while(!g.finished && g.tick<maxTicks){
     g.step()

@@ -1,14 +1,14 @@
-import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, type Spawn} from './stage'
+import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, type Spawn} from './stage'
 import {armX, armY, distance, headY, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
 import type {Quip} from './quips'
 
 export const HZ=120
-export const version=1
-export const maxTicks=HZ*240
-export type Phase='transit'|'combat'|'clear'|'over'|'victory'
+export const version=2
+export const maxTicks=HZ*300
+export type Phase='transit'|'advance'|'combat'|'clear'|'over'|'victory'
 export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun }
 export type Input = [number,Action,...number[]]
-export type Cue='alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
+export type Cue='foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
 export type Effect = {
   cue:Cue
   at?:Body
@@ -59,10 +59,12 @@ export class Game {
   pickups:Pickup[]=[]
   inputs:Input[]=[]
 
-  constructor(private emit:(event:Effect)=>void=()=>{}) {
+  constructor(private emit:(event:Effect)=>void=()=>{},private readonly rules=version) {
     this.prepare()
   }
   get level(){return stage[this.node]}
+  get leg(){return Math.min(this.wave,this.level.waves.length-1)}
+  get walk(){return this.phase==='advance'?this.elapsed/walkTicks:0}
   get transitTime(){return this.node===0?215:this.node%3===0?250:190}
   get roll(){return this.cover*(this.node%2 ? -.075:.075)}
   get finished(){return this.phase==='over'||this.phase==='victory'}
@@ -72,7 +74,7 @@ export class Game {
   get accuracy(){return Math.round(this.hits*100/Math.max(1,this.shots))}
   get boss(){return this.enemies.find(e=>e.kind==='boss')}
   private prepare(){
-    this.props=this.level.props.map(p=>({...p,destroyed:false}))
+    this.props=waveProps(this.node,0).map(p=>({...p,destroyed:false}))
     this.wave=0
     this.gap=0
     this.enemies=[]
@@ -419,6 +421,24 @@ export class Game {
     this.tick++
     this.elapsed++
     if(this.hurt) this.hurt--
+    if(this.phase==='advance'){
+      if(this.elapsed<=76 && this.comboTime && --this.comboTime===0)this.combo=0
+      if(this.elapsed<=76){
+        for(const e of this.enemies)this.updateEnemy(e)
+        if(this.elapsed===76)this.enemies=[]
+      }
+      this.updateCover()
+      if(this.elapsed%36===18)this.emit({cue:'foot'})
+      if(this.elapsed===walkTicks){
+        this.wave++
+        this.props=waveProps(this.node,this.wave).map(p=>({...p,destroyed:false}))
+        this.cooldown=0
+        this.transition('combat')
+        this.deploy()
+        this.emit({cue:'action'})
+      }
+      return
+    }
     if(this.comboTime && --this.comboTime===0) this.combo=0
     if(this.phase==='transit'){
       if(this.elapsed>=this.transitTime){
@@ -475,16 +495,28 @@ export class Game {
     if(this.gap){
       if(--this.gap===0) this.deploy()
     }else if(!this.enemies.some(e=>e.hp>0)){
-      if(++this.wave===this.level.waves.length) this.clear()
-      else this.gap=76
+      if(this.wave+1===this.level.waves.length){
+        this.wave++
+        this.clear()
+      }else if(this.rules===1){
+        // Replay a run from a tab opened before the walking update.
+        this.wave++
+        this.gap=76
+      }else{
+        for(const p of [...this.pickups])this.collect(p)
+        this.grenades.length=0
+        this.duck=false
+        this.aim=null
+        this.transition('advance')
+      }
     }
     if(this.enemies.some(e=>e.frame===7 && e.stateTime<=0))
       this.enemies=this.enemies.filter(e=>e.frame!==7 || e.stateTime>0)
   }
 
-  static replay(inputs:unknown){
+  static replay(inputs:unknown,rules=version){
     if(!Array.isArray(inputs)||!inputs.length||inputs.length>4096) return null
-    const game=new Game()
+    const game=new Game(undefined,rules)
     for(const cmd of inputs){
       if(!Array.isArray(cmd)||cmd.length<2||cmd.length>4||!cmd.every(Number.isSafeInteger)) return null
       const [tick,action,x,y]=cmd

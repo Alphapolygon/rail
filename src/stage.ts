@@ -134,3 +134,13 @@ export const stage:Encounter[] = [
     waves:[[['boss',4]]]
   }
 ]
+
+// Combat positions are local to the current stop on the rail. The camera
+// crosses the intervening ground while input and the countdown are locked.
+export const span=15.5
+export const walkTicks=372
+export function waveProps(node:number,wave:number){
+  if(!wave)return stage[node].props
+  const side=(node+wave)%2?1:-1
+  return wave===1?[drum(side),ceiling(-side)]:[water(side),drum(-side)]
+}

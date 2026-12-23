@@ -169,3 +169,13 @@ test('local Monday UTC turnover keeps all-time results and personal rank beyond 
   assert.equal(data.mine.rank,102)
 })
 
+test('a tab on the original release can finish after the walking update',async t=>{
+  const {play}=service(t)
+  const legacy=pilot(false,32,1)
+  assert.equal(legacy.phase,'victory')
+  const result=await play({version:1,name:'ACE',inputs:legacy.inputs})
+  assert.equal(result.status,200)
+  assert.equal(result.data.score,legacy.score)
+  assert.equal(result.data.cleared,9)
+  assert.equal(Game.replay(legacy.inputs),null)
+})

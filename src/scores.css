@@ -13,4 +13,6 @@
 #back { flex:2 }
 #initials { text-align:center; background:#0b0e1e; color:var(--gold); font:700 10cqw var(--mono); width:60%; align-self:center; padding-left:2cqw; border:1px solid var(--line); letter-spacing:2cqw; user-select:text; -webkit-user-select:text }
 label[for=initials] { text-align:center; color:var(--ice) }
-#score-check { position:fixed; z-index:50; inset:0; display:grid; place-items:center; background:#02031acc }
+#score-check { background:#0b0e1e; color:white; border:1px solid var(--line); padding:16px; touch-action:pan-y }
+#score-check::backdrop { background:#02031ae6 }
+#score-check button { margin:16px auto 0; font-size:14px; height:44px }

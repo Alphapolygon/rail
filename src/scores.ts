@@ -44,6 +44,10 @@ async function request<T>(path:string,signal:AbortSignal,body?:object):Promise<T
     })
     if(!result.ok)throw new Error(errors[result.status]||'Score service unavailable.')
     return await result.json()
+  } catch(error) {
+    if(timeout.signal.aborted&&!signal.aborted)throw new Error('Score service timed out. Try again.')
+    if(error instanceof TypeError)throw new Error('Can’t reach the score service. Check your connection.')
+    throw error
   } finally{
     signal.removeEventListener('abort',cancel)
     clearTimeout(timer)

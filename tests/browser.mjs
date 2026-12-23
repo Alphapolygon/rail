@@ -82,6 +82,14 @@ async function check(mobile){
   await p.waitForTimeout(270)
   await hit(0,-.389)
   await p.waitForFunction(()=>Number(document.querySelector('#score').textContent)>1500)
+  await waitText('pedalText','MOVING TO WAVE 2 / 2')
+  const walkingTime=await read('time')
+  await p.waitForTimeout(1190)
+  await snap('walk')
+  assert.equal(await read('time'),walkingTime)
+  await waitText('pedalText','COVER / RELOAD')
+  await p.waitForTimeout(975)
+  await snap('second-wave')
   await p.waitForFunction(()=>document.querySelector('#heading')?.textContent==='GAME OVER',null,{timeout:35000})
   const score=await read('score')
   await snap('result')
@@ -111,4 +119,3 @@ try{
   await browser.close()
   server.httpServer.close()
 }
-

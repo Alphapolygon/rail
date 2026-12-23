@@ -13,6 +13,7 @@ export const tiles={
   gift:[192,192,64,64],fir:[256,192,64,64],green:[320,192,32,32],
   bow:[352,192,64,64],frost:[416,192,64,64],red:[480,192,32,32],
   purple:[512,192,32,32],white:[544,192,32,32],sleigh:[576,192,64,64],
+  second:[320,192,192,32],third:[320,224,192,32],
   city:[0,256,1024,512],
   sign:[0,768,512,80],marquee:[0,848,512,32], shop:[512,768,256,80], floor:[768,768,256,256],
   notice:[512,848,128,128],big:[0,880,512,144],poster:[640,848,128,176]
@@ -375,6 +376,24 @@ export function bake(level:Encounter,node:number){
     print(c,level.sign,(w-len)/2,13,len,48,snow)
     for(let j=0;j<3;j++)for(const x of [10,482])rect(neon,x,23+j*13,18,6)
   })
+  // Destination signs hang beyond the first arch, visible through the opening.
+  const stops=[
+    ['SCREEN 2'],['THE FREEZER'],['FOOD COURT','RETURNS'],
+    ['PACKING'],['LEG DAY','STEAM ROOM'],['THE MINES','FURNACE'],
+    ['ON THE ROCKS','LAST CALL'],['GATE 8','DEPARTURES'],['KRAMPUS']
+  ]
+  for(const [index,id] of (['second','third'] as const).entries()){
+    paint(id,(w,h)=>{
+      const light=index?neon:accent
+      bevel(0,0,w,h,black,light)
+      rect(light+'33',2,2,w-4,h-4)
+      for(const y of [2,h-4])glow(2,y,w-4,2,light)
+      const word=stops[node][index]??'NO ENTRY'
+      const len=Math.min(173,word.length*17)
+      print(c,word,(w-len)/2,8,len,17,light)
+      print(c,word,(w-len)/2,7,len,16,snow)
+    })
+  }
   paint('marquee',(w,h)=>{
     rect('#140f21',0,0,w,h)
     rect('#f1c394',0,3,w,26)

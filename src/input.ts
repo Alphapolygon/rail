@@ -10,7 +10,7 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
 
   function pedal(id:number,down:boolean){
     const game=get()
-    if(!game)return
+    if(!game || (down && game.phase!=='combat'))return
     if(down){
       cover.add(id)
       game.input(toggle() && game.duck?Action.Rise:Action.Cover)

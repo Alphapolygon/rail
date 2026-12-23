@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Game,Action,HZ,type Effect} from '../src/game'
-import {stage,FOCAL} from '../src/stage'
+import {stage,FOCAL,walkTicks} from '../src/stage'
 import {headY,project,resolve} from '../src/combat'
 import {play,shoot} from './pilot'
 
@@ -182,3 +182,29 @@ test('boss launchers are separate hit targets and stop firing once destroyed',()
   assert.ok(cues.filter(e=>e.cue==='alarm').length>=2)
 })
 
+test('each cleared wave advances to the next position without charging time or accepting shots',()=>{
+  const {g,cues}=live()
+  shoot(g,g.props[0],.52)
+  advance(g,20)
+  const last=g.enemies.find(e=>e.hp>0)!
+  shoot(g,last,headY(last))
+  advance(g,1)
+  assert.equal(g.phase,'advance')
+  assert.equal(g.leg,0)
+  const {remaining,shots,score}=g
+  advance(g,walkTicks/2)
+  assert.equal(g.walk,.5)
+  assert.equal(g.enemies.length,0)
+  g.input(Action.Cover)
+  g.input(Action.Fire,0,0)
+  assert.equal(g.duck,false)
+  assert.equal(g.shots,shots)
+  advance(g,walkTicks/2)
+  assert.equal(g.phase,'combat')
+  assert.equal(g.leg,1)
+  assert.equal(g.score,score)
+  assert.equal(g.remaining,remaining)
+  assert.ok(g.enemies.length)
+  assert.ok(g.props.every(p=>!p.destroyed))
+  assert.equal(cues.filter(e=>e.cue==='foot').length,10)
+})

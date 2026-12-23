@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {attribute, clamp, color, float, floor, fract, max, mix, positionView, step, texture, uniform, uv, vec2, vec3} from 'three/tsl'
 import type { Game } from './game'
 import { armX, armY } from './combat'
-import { EYE, FOCAL } from './stage'
+import { EYE, FOCAL, span, waveProps } from './stage'
 import { atlasWidth, bake } from './textures'
 import { city } from './city'
 import { props, roles, spriteSheet } from './sprites'
@@ -26,8 +26,9 @@ function makeWorld(tex:T.Texture,flash:ReturnType<typeof intensity>,dark:ReturnT
   return mat
 }
 
-const count=56
+const count=96
 class SpriteBatch {
+  private origin=0
   sheet=new T.CanvasTexture(spriteSheet())
   data=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
   fx=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
@@ -61,7 +62,7 @@ class SpriteBatch {
   }
   private draw(x:number,y:number,d:number,w:number,h:number,frame:number,row:number,flip=1,fade=1,hit=0,alarm=0,light=1.2,yaw=0,flat=false) {
     const i=this.mesh.count++
-    this.obj.position.set(x,y,-d)
+    this.obj.position.set(x,y,-d-this.origin)
     this.obj.rotation.set(flat?-Math.PI/2:0,yaw,0)
     this.obj.scale.set(w,h,1)
     this.obj.updateMatrix()
@@ -71,36 +72,46 @@ class SpriteBatch {
   }
   sync(game:Game,cam:T.Camera){
     this.mesh.count=0
-    const side=game.node%2?1:-1
-    for(const s of [-1,1]){
-      if(game.node<3)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
-      this.draw(s*3.23,1.85,9.34,.72,.72,1,7)
-      if(game.node<3||game.node>=6)this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
-      if(game.node>=6)this.draw(3.88*s,3.98,12.11,2.14,3.8,0,7)
+    for(let leg=game.leg;leg<game.level.waves.length;leg++){
+      this.origin=leg*span
+      const side=(game.node+leg)%2?1:-1
+      for(const s of [-1,1]){
+        if(game.node<3)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
+        this.draw(s*3.23,1.85,9.34,.72,.72,1,7)
+        if(game.node<3||game.node>=6)this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
+        if(game.node>=6)this.draw(3.88*s,3.98,12.11,2.14,3.8,0,7)
+      }
+      if(game.node<3){
+        this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
+        if(leg===game.level.waves.length-1)this.draw(0,1.65,9.62,7.88,1.1,2,7)
+      }else if(game.node<6){
+        for(let j=0;j<7;j++){
+          const x=((j*1.72+game.tick*.008)%12.04)-6.02
+          this.draw(x,6.39,11.24,1,1.14,6+j%2,7)
+        }
+        for(let i=0;leg===game.level.waves.length-1 && i<3;i++){
+          this.draw((i-1)*3.02,4.52,14.48,2.08,2.08,5,7)
+          this.obj.rotateZ(game.tick*(i%2?.005:-.005))
+          this.obj.translateY(-1.04)
+          this.obj.position.y+=1.04
+          this.obj.updateMatrix()
+          this.mesh.setMatrixAt(this.mesh.count-1,this.obj.matrix)
+        }
+      }else if(game.node===8)this.draw(-1.48,4.01,11.44,2.45,1.92,4,7)
+      for(const p of leg===game.leg?game.props:waveProps(game.node,leg)){
+        if("destroyed" in p && p.destroyed)continue
+        if(p.kind==='drum'||p.kind==='hydrant')this.draw(p.x,.012,p.d-.25,p.width*1.65,.48,6,6,1,1,0,0,1,0,true)
+        const width=p.kind==='drum'?p.width*1.51:p.kind==='hydrant'?p.width*1.24:p.width
+        this.draw(p.x,p.y,p.d,width,p.height,props.indexOf(p.kind),6)
+      }
     }
-    if(game.node<3){
-      this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
-      this.draw(0,1.65,9.62,7.88,1.1,2,7)
-    }else if(game.node<6){
-      for(let j=0;j<7;j++){
-        const x=((j*1.72+game.tick*.008)%12.04)-6.02
-        this.draw(x,6.39,11.24,1,1.14,6+j%2,7)
-      }
-      for(let i=0;i<3;i++){
-        this.draw((i-1)*3.02,4.52,14.48,2.08,2.08,5,7)
-        this.obj.rotateZ(game.tick*(i%2?.005:-.005))
-        this.obj.translateY(-1.04)
-        this.obj.position.y+=1.04
-        this.obj.updateMatrix()
-        this.mesh.setMatrixAt(this.mesh.count-1,this.obj.matrix)
-      }
-    }else if(game.node===8)this.draw(-1.48,4.01,11.44,2.45,1.92,4,7)
+    this.origin=game.leg*span
     for(const e of game.enemies){
       if(e.delay>0 || e.stateTime<=0)continue
       const k=e.scale
       const fade=e.frame===7?Math.max(0,e.stateTime/48):1
       // Only yaw around the up axis. The feet stay planted on high decks.
-      const yaw=Math.atan2(cam.position.x-e.x,cam.position.z+e.d)
+      const yaw=Math.atan2(cam.position.x-e.x,cam.position.z+this.origin+e.d)
       this.draw(e.x,e.y+.018,e.d-.35*k,1.4*k,.83*k,6,6,1,fade,0,0,1,0,true)
       this.draw(e.x,e.y,e.d,2*k,2*k,e.frame,roles.indexOf(e.kind),e.flip,fade,e.flash/8,+e.crisis,1.28,yaw)
       if(e.kind==='boss' && e.hp>0){
@@ -108,12 +119,6 @@ class SpriteBatch {
           if(e.launchers[i])this.draw(e.x+armX(i),e.y+armY-.49,e.d-.1,.94,1,5,6)
         }
       }
-    }
-    for(const p of game.props){
-      if(p.destroyed)continue
-      if(p.kind==='drum'||p.kind==='hydrant')this.draw(p.x,.012,p.d-.25,p.width*1.65,.48,6,6,1,1,0,0,1,0,true)
-      const width=p.kind==='drum'?p.width*1.51:p.kind==='hydrant'?p.width*1.24:p.width
-      this.draw(p.x,p.y,p.d,width,p.height,props.indexOf(p.kind),6)
     }
     this.mesh.instanceMatrix.needsUpdate=this.data.needsUpdate=this.fx.needsUpdate=true
   }
@@ -197,6 +202,25 @@ export class Renderer {
     if(this.slow>24 && this.ratio>.65)this.setRatio(Math.max(.65,this.ratio*.8))
     if(this.fast>210 && this.ratio<this.cap)this.setRatio(Math.min(this.cap,this.ratio*1.14))
   }
+  private walk(game:Game,reduced:boolean){
+    // Ease only the ends so we travel at an even pace under the gantry.
+    const t=game.walk
+    const ramp=(x:number)=>ease(Math.max(0,Math.min(1,x)))
+    const speed=ramp(t*6)*ramp((1-t)*6)
+    const d=span*(t-Math.sin(t*2*Math.PI)*.65/(2*Math.PI))
+    const deck=.64*(ramp((d-6.28)/1.69)-ramp((d-12.14)/1.7))
+    const stride=game.elapsed*Math.PI/36
+    const swing=reduced?0:speed
+    const side=(game.leg+game.node)%2?1:-1
+    const x=(.056*Math.sin(stride)-side*.26*Math.sin(t*2*Math.PI))*swing
+    const y=EYE+deck+.039*Math.cos(stride*2)*swing
+    this.camera.position.set(x,y,-game.leg*span-d)
+    this.camera.rotation.set(
+      (.085*Math.sin(2*Math.PI*t)-.08*Math.sin(4*Math.PI*t))*swing,
+      (.085*side*Math.cos(2*Math.PI*t)+.009*Math.sin(stride))*swing,
+      .012*Math.sin(stride)*swing
+    )
+  }
   render(game:Game,pulse:number,reduced:boolean){
     if(game.node!==this.node)this.enter(game)
     const cam=this.camera
@@ -205,12 +229,14 @@ export class Renderer {
       cam.position.copy(this.path.getPoint(t))
       cam.position.y+=Math.sin(t*23)*.04
       cam.lookAt(this.look.getPoint(t))
+    }else if(game.phase==='advance'){
+      this.walk(game,reduced)
     }else{
-      cam.position.set(0,EYE-game.cover*.65,game.cover*.25)
+      cam.position.set(0,EYE-game.cover*.65,game.cover*.25-span*game.leg)
       cam.rotation.set(0,0,game.roll)
     }
     this.flash.value=pulse
-    this.dark.value=game.props.some(p=>p.kind==='lamp'&&p.destroyed)?.26:0
+    this.dark.value=game.props.some(p=>p.kind==='lamp'&&p.destroyed)?.26*(1-game.walk):0
     this.sprites.sync(game,cam)
     this.gpu.render(this.scene,this.camera)
   }

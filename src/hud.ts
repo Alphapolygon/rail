@@ -46,7 +46,9 @@ export function hud(g:Game,toggle:boolean){
   const pedal=el('pedal')
   pedal.classList.toggle('need',!n && !g.duck)
   pedal.classList.toggle('covered',g.duck)
-  set('pedalText',!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE')
+  const moving=g.phase==='advance'
+  pedal.classList.toggle('walking',moving)
+  set('pedalText',moving?'MOVING TO WAVE '+(g.wave+2)+' / '+g.level.waves.length:!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE')
   let mode='',title='',subtitle='',detail=''
   if(g.phase==='transit'){
     mode='wait';title='WAIT'
@@ -57,7 +59,7 @@ export function hud(g:Game,toggle:boolean){
     detail=g.node===8?'KRAMPUS IS DOWN':'+15 SEC   /   +1,000 PTS'
   }else if(g.elapsed<66 && g.phase==='combat'){
     mode='action';title='ACTION!'
-  }else if(!n && !g.duck && !g.reloading){
+  }else if(!moving && !n && !g.duck && !g.reloading){
     mode='empty';title='RELOAD!'
     detail=toggle?'TAP COVER':'HOLD COVER'
   }

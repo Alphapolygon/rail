@@ -53,7 +53,7 @@ const saveBest=`INSERT INTO bests
         (excluded.week=bests.week AND excluded.value>bests.value)`
 
 async function submit(env,request,player,country,body,now,reply){
-  if(!body||body.version!==replayVersion||typeof body.name!=='string'||
+  if(!body||![1,replayVersion].includes(body.version)||typeof body.name!=='string'||
     !/^[A-Z]{3}$/.test(body.name)||
     Object.keys(body).some(k=>!['version','name','inputs','ticket','challenge'].includes(k)))
     return reply({error:'replay'},422)
@@ -61,7 +61,7 @@ async function submit(env,request,player,country,body,now,reply){
   if(!await validTicket(env,player,ticket,now)) return reply({error:'ticket'},410)
   if(typeof challenge!=='string'||!challenge.length||challenge.length>2048)
     return reply({error:'challenge'},403)
-  const result=Game.replay(body.inputs)
+  const result=Game.replay(body.inputs,body.version)
   if(!result) return reply({error:'replay'},422)
   const {score,kills,durationMs,cleared}=result
   if(now-ticket.start<durationMs) return reply({error:'early'},425)
@@ -154,4 +154,3 @@ export default {
     }
   }
 }
-
