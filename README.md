@@ -4,6 +4,8 @@
 
 Krampus stole Santa’s sleigh. Fight through Tinsel Town, the Workshop and the Sleighport Roof in a nine-stop portrait rail shooter. Shoot dark elves, duck to refill a nine-round pistol, and watch for red sights. Those shots hurt when the countdown ring closes. Intercept flying ornaments or take cover before they explode.
 
+The route spans 22 waves. Within each stop, Santa automatically walks 15.5 metres to the next position after clearing a wave. You can see the next fight through the opening under the catwalk. The clock stops during the walk, remaining drops are collected and firing resumes on **ACTION!**. Reduced camera motion removes the head bob and side sway.
+
 ## Controls
 
 | Action | Mouse and keyboard | Touch |
@@ -14,9 +16,9 @@ Krampus stole Santa’s sleigh. Fight through Tinsel Town, the Workshop and the 
 | Switch while in cover | Wheel or 1–4 | Tap the weapon name |
 | Pause | P, Escape or pause icon | Pause icon |
 
-Settings includes toggle cover, reduced camera motion, sound, music and one-liners. The clock keeps running in cover. Clearing a stop adds 15 seconds. Headshots do double damage and add 500 points. Counter a red marksman during a warning for another 1,000. Consecutive kills multiply the kill award up to 5×. A miss, damage or a gap of 3.5 seconds ends the streak.
+Settings include toggle cover, reduced camera motion, sound, music and one-liners. The clock keeps running in cover. Clearing a stop adds 15 seconds. Headshots do double damage and add 500 points. Counter a red marksman during a warning for another 1,000. Consecutive kills multiply the kill award up to 5×. A miss, damage or a gap of 3.5 seconds ends the streak.
 
-Shoot fuel drums, hanging lights, hydrants, cracked walls and glass. Yellow elves drop limited ammunition. Shoot a pickup to equip it early or collect it automatically at the end of the stop. Each brass launcher on Krampus can be destroyed separately.
+Shoot fuel drums, hanging lights, hydrants, cracked walls and glass. Yellow elves drop limited ammunition. Shoot a pickup to equip it early or collect it automatically at the end of the wave. Each brass launcher on Krampus can be destroyed separately.
 
 ## Run locally
 

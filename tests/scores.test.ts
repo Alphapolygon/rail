@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHmac} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import worker from '../worker/index.js'
@@ -178,4 +179,15 @@ test('a tab on the original release can finish after the walking update',async t
   assert.equal(result.data.score,legacy.score)
   assert.equal(result.data.cleared,9)
   assert.equal(Game.replay(legacy.inputs),null)
+})
+
+test('a ticket issued before the route upgrade only authenticates an original replay',async()=>{
+  const {validTicket}=await import('../worker/protection.js')
+  const env={GAME_ORIGIN:'https://game.example',RUN_SECRET:'b'.repeat(64)}
+  const player='local-player',id=crypto.randomUUID(),start=Date.now()
+  const data=JSON.stringify(['crisis-vector',env.GAME_ORIGIN,1,player,id,start])
+  const ticket={id,start,signature:createHmac('sha256',env.RUN_SECRET).update(data).digest('hex')}
+  assert.ok(await validTicket(env,player,ticket,start+120000,1))
+  assert.equal(await validTicket(env,player,ticket,start+120000,2),false)
+  assert.equal(await validTicket(env,player,ticket,start+600000,1),false)
 })

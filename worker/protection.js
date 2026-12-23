@@ -16,8 +16,8 @@ function key(env){
   return crypto.subtle.importKey('raw',encoder.encode(env.RUN_SECRET),
     {name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
 }
-function message(env,player,id,start){
-  return encoder.encode(JSON.stringify(['crisis-vector',env.GAME_ORIGIN,replayVersion,player,id,start]))
+function message(env,player,id,start,version=replayVersion){
+  return encoder.encode(JSON.stringify(['crisis-vector',env.GAME_ORIGIN,version,player,id,start]))
 }
 
 // No D1 writes until a completed run is accepted. The Worker authenticates
@@ -29,14 +29,17 @@ export async function issue(env,player,start){
   return {ticket:{id,start,signature},sitekey:env.TURNSTILE_SITE_KEY}
 }
 
-export async function validTicket(env,player,ticket,now){
+export async function validTicket(env,player,ticket,now,rules=replayVersion){
   if(!ticket||typeof ticket!=='object'||Object.keys(ticket).length!==3) return false
   const {id,start,signature}=ticket
   if(typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)||
     typeof signature!=='string'||!/^[0-9a-f]{64}$/.test(signature)||
     !Number.isSafeInteger(start)||start>now||now-start>=lifetime) return false
   const mac=Uint8Array.from(signature.match(/../g),hex=>parseInt(hex,16))
-  return crypto.subtle.verify('HMAC',await key(env),mac,message(env,player,id,start))
+  const signingKey=await key(env)
+  if(await crypto.subtle.verify('HMAC',signingKey,mac,message(env,player,id,start)))return true
+  // Only original clients may finish a ticket issued before the walking update.
+  return rules===1 && crypto.subtle.verify('HMAC',signingKey,mac,message(env,player,id,start,1))
 }
 
 export async function verifyChallenge(env,request,token,id){

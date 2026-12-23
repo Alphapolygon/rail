@@ -58,7 +58,7 @@ async function submit(env,request,player,country,body,now,reply){
     Object.keys(body).some(k=>!['version','name','inputs','ticket','challenge'].includes(k)))
     return reply({error:'replay'},422)
   const {ticket,challenge}=body
-  if(!await validTicket(env,player,ticket,now)) return reply({error:'ticket'},410)
+  if(!await validTicket(env,player,ticket,now,body.version)) return reply({error:'ticket'},410)
   if(typeof challenge!=='string'||!challenge.length||challenge.length>2048)
     return reply({error:'challenge'},403)
   const result=Game.replay(body.inputs,body.version)
