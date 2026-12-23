@@ -7,3 +7,8 @@
 .quote { text-align:center; color:var(--white); font-size:4cqw }
 .bonus { font-size:3.35cqw; text-align:center }
 #post svg { color:var(--gold) }
+.stats>div { flex:1 }
+.spoils { border-top:1px solid #394260; padding-top:2cqw }
+.spoils b { color:var(--gold) }
+#panel:has(.spoils) { gap:min(2.4cqw,1.5cqh) }
+#checkpoint svg { color:var(--ice) }

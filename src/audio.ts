@@ -64,6 +64,18 @@ export class AudioEngine {
     if(!this.ctx || !this.on)return
     const tone=this.tone.bind(this),hiss=this.hiss.bind(this)
     switch(name){
+      case 'charged':
+        this.bell(1480,0);this.bell(1975,.071)
+        break
+      case 'frost':
+        hiss(3700,.68,.44,0,'bandpass')
+        tone(215,39,.63,.36,'sine')
+        for(let i=0;i<6;i++)this.bell(640*2**(i/5),i*.036)
+        break
+      case 'thaw':
+        hiss(5100,.36,.25)
+        tone(930,114,.29,.12,'triangle')
+        break
       case 'parry':
         hiss(6100,.27,.39,0,'bandpass')
         tone(410,1800,.13,.3,'triangle')
@@ -158,8 +170,24 @@ export class AudioEngine {
     while(this.next<now+.17){
       const d=this.next-now
       const n=this.beat++%64
-      const root=[55,65.41,49,41.2][Math.floor(n/16)]*(this.section===2?4/3:1)
+      const root=[55,65.41,49,41.2][Math.floor(n/16)]*(this.section===2?4/3:this.section===3?.89:1)
       if(this.music && this.on){
+        // Krampus adds a galloping low part and a second answering riff.
+        if(this.section===3){
+          if([0,2,3,7,10,11,15].includes(n%16)){
+            this.tone(root,root*.985,.136,.11,'sawtooth',d)
+            this.tone(root*1.5,root*1.51,.114,.074,'square',d)
+          }
+          if(n%16===6||n%16===14){
+            this.tone(154,49,.16,.17,'sine',d)
+            this.hiss(4300,.064,.06,d,'highpass')
+          }
+          if(n%4===1){
+            const lead=root*[6,6,8,7.5,6,6,9,8][Math.floor(n/4)%8]
+            this.tone(lead,lead*1.02,.37,.075,'sawtooth',d)
+            this.tone(lead*1.5,lead*1.5,.42,.053,'triangle',d+.04)
+          }
+        }
         if(n%4===0 || n%16===11)this.tone(138,37,.23,.19,'sine',d)
         if(n%8===4){this.hiss(1800,.13,.12,d);this.tone(207,96,.14,.08,'triangle',d)}
         if(n%2!==0)this.hiss(9000,.055,.05,d,'highpass')

@@ -4,7 +4,7 @@ import {createHmac} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import worker from '../worker/index.js'
-import {Game,version} from '../src/game'
+import {Action,Game,version} from '../src/game'
 import {play as pilot} from './pilot'
 
 function payload(delay=32){
@@ -213,4 +213,15 @@ test('all five bounties and nine snowmen are verified from the input log',async 
   assert.equal(result.status,200)
   assert.equal(result.data.score,run.score)
   assert.equal(result.data.kills,run.kills)
+})
+test('the score service verifies a full Frost run and rejects a repeated cast',async t=>{
+  const {play}=service(t)
+  const run=pilot(true,35,undefined,true,1,true,true)
+  const cast=run.inputs.find(c=>c[1]===Action.Frost)!
+  assert.ok(cast)
+  const invalid=run.inputs.flatMap(c=>c===cast?[c,c]:[c])
+  assert.equal((await play({version,name:'ICE',inputs:invalid})).status,422)
+  const accepted=await play({version,name:'ICE',inputs:run.inputs})
+  assert.equal(accepted.status,200)
+  assert.equal(accepted.data.score,run.score)
 })

@@ -1,4 +1,4 @@
-import {Game, HZ} from './game'
+import {Game, HZ, freezeTime, frostCost} from './game'
 import {icon} from './icons'
 import {capacities,district,guns,lockTick} from './stage'
 import './hud.css'
@@ -14,11 +14,14 @@ let lives=-1,ammo='',banner=''
 export function hud(g:Game,toggle:boolean){
   const area=Math.floor(g.node/3)+1
   const stop=g.node%3+1
+  set('score-label',g.practice===undefined?'SCORE':'PRACTICE')
+  el('medals').hidden=g.phase!=='clear'
   set('score',format(g.score))
   set('time',(Math.max(0,g.remaining)/HZ).toFixed(2).padStart(5,'0'))
   el('clock').classList.toggle('low',g.remaining<=HZ*7)
   set('area','AREA '+area+'–'+stop)
   set('combo',g.combo>1?g.combo+'× COMBO':'')
+  if(g.combo>1)el('combo').style.setProperty('--chain',Math.min(100,g.comboTime/4.2)+'%')
   if(lives!==g.lives){
     lives=g.lives
     el('health').innerHTML=icon('heart').repeat(3)
@@ -51,6 +54,18 @@ export function hud(g:Game,toggle:boolean){
     el('pips').classList.toggle('many',total>12)
     el('pips').innerHTML='<i class="full"></i>'.repeat(n)+'<i></i>'.repeat(total-n)
   }
+  const frost=el('frost')
+  frost.hidden=g.phase!=='combat'
+  frost.classList.toggle('ready',g.canFreeze)
+  frost.classList.toggle('active',!!g.frozen)
+  if(!frost.hidden){
+    const scale=g.frozen?g.frozen/freezeTime:g.frost/frostCost
+    const dial=frost.querySelector('i')!
+    dial.style.transform='scaleX('+scale+')'
+    frost.setAttribute('aria-disabled',String(!g.canFreeze))
+    set('ice',g.frozen?(g.frozen/HZ).toFixed(1)+'s':g.canFreeze?'FROST':g.frost+'/'+frostCost)
+  }
+  el('hud').classList.toggle('targeting',(g.phase==='combat'||g.giftRun)&&!g.duck)
   const pedal=el('pedal')
   pedal.classList.toggle('need',!n && !g.duck)
   pedal.classList.toggle('covered',g.duck)
@@ -62,6 +77,8 @@ export function hud(g:Game,toggle:boolean){
   let prompt=!g.duck?'COVER / RELOAD':g.reloading?'RELOADING':toggle?'TAP TO RISE':'RELEASE TO RISE'
   if(g.phase==='transit')prompt='GET READY'
   if(moving)prompt='MOVING TO WAVE '+(g.wave+2)+' / '+g.level.waves.length
+  pedal.classList.toggle('steer',g.giftRun)
+  if(g.giftRun)prompt='MOVE  •  WAVE '+(g.wave+2)+' / '+g.level.waves.length
   if(g.crossing)prompt=g.route===1?'BOUNTY • CLEAR FOR +5,000':g.route===-1?'ARMORY • LAUNCHER':'PICK A PATH'
   set('pedalText',prompt)
   let mode='',title='',subtitle='',detail=''

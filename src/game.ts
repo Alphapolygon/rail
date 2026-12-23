@@ -4,12 +4,14 @@ import {taggedGift} from './gifts'
 import type {Quip} from './quips'
 
 export const HZ=120
-export const version=5
+export const version=6
+export const freezeTime=216
+export const frostCost=9
 export const maxTicks=HZ*330
 export type Phase='transit'|'advance'|'combat'|'clear'|'over'|'victory'
-export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun, Route }
+export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun, Route, Frost }
 export type Input = [number,Action,...number[]]
-export type Cue='crumble'|'parry'|'swipe'|'parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
+export type Cue='frost'|'charged'|'thaw'|'crumble'|'parry'|'swipe'|'parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
 export type Effect = {
   cue:Cue
   at?:Body
@@ -41,7 +43,13 @@ export class Game {
   hits=0
   counters=0
   parries=0
+  frost=frostCost
+  frozen=0
+  get canFreeze(){return this.phase==='combat' && this.frost===frostCost && !this.frozen && this.enemies.some(e=>e.hp>0)}
   private coverTick=-999
+  private unhurt=true
+  private found=false
+  get stars(){return 1+(this.found?2:0)+(this.unhurt?4:0)}
   snowmen=0
   snowman?:Body
   route=0
@@ -71,7 +79,8 @@ export class Game {
   pickups:Pickup[]=[]
   inputs:Input[]=[]
 
-  constructor(private emit:(event:Effect)=>void=()=>{},private readonly rules=version) {
+  constructor(private emit:(event:Effect)=>void=()=>{},private readonly rules=version,readonly practice?:number) {
+    if(practice!==undefined)this.node=practice
     this.prepare()
   }
   get level(){return stage[this.node]}
@@ -93,6 +102,8 @@ export class Game {
   get accuracy(){return Math.round(this.hits*100/Math.max(1,this.shots))}
   get boss(){return this.enemies.find(e=>e.kind==='boss')}
   private prepare(){
+    this.unhurt=true
+    this.found=false
     this.props=waveProps(this.node,0).map(p=>({...p,destroyed:false}))
     this.snowman=undefined
     this.route=0
@@ -186,6 +197,12 @@ export class Game {
     }
     if(this.phase!=='combat') return false
     switch(action){
+      case Action.Frost:
+        if(this.rules<6 || !this.canFreeze)return false
+        this.frost=0
+        this.frozen=freezeTime
+        this.emit({cue:'frost',quip:'frost'})
+        return true
       case Action.Cover:
         if(this.duck) return false
         this.duck=true
@@ -239,6 +256,7 @@ export class Game {
       const reach=(aim.touch?.075:.061)+Number(gun===2)*.027
       if(Math.hypot(center.u-aim.u,center.v-aim.v)<=reach){
         this.hits++
+        this.found=true
         this.snowmen++
         const reward=this.snowmen%3===0
         const heal=reward && this.lives<3
@@ -382,6 +400,7 @@ export class Game {
     e.crisis=false
     pose(e,6,24)
     this.kills++
+    if(this.frost<frostCost && ++this.frost===frostCost)this.emit({cue:'charged'})
     this.combo=Math.min(5,this.combo+1)
     this.comboTime=420
     const reward=points[e.kind]*this.combo+(counter?1000:0)
@@ -414,6 +433,7 @@ export class Game {
       this.emit({cue:'save',label:'SHIELD BLOCK',quip:'save'})
       return
     }
+    this.unhurt=false
     this.lives--
     this.combo=0
     this.hurt=135
@@ -439,10 +459,16 @@ export class Game {
     this.grenades.push({...at,origin:at,age:0})
     this.emit({cue:'throw',at})
   }
+  iced(e:Enemy){
+    return this.frozen>0 && e.hp>0 && (e.frame>=2 || (e.kind==='cookie' && e.age>=90))
+  }
   private updateEnemy(e:Enemy){
     if(e.delay>0){e.delay--;return}
-    e.age++
     if(e.flash) e.flash--
+    // Runners can enter the arena during a freeze so they remain targetable.
+    // Death poses, muzzle flashes, the player's gun and the clock still tick.
+    if(this.iced(e))return
+    e.age++
     if(e.kind==='cookie' && (e.frame===0||e.frame===1)){
       const t=Math.min(1,e.age/168)
       e.d=7.6-4.34*t
@@ -614,7 +640,7 @@ export class Game {
       this.updateEnemy(e)
       if(this.finished) return
     }
-    for(let i=this.grenades.length-1;i>=0;i--){
+    for(let i=this.grenades.length-1;!this.frozen && i>=0;i--){
       const g=this.grenades[i]
       const t=++g.age/192
       g.d=g.origin.d*(1-t)+2*t
@@ -628,9 +654,11 @@ export class Game {
         if(this.finished) return
       }
     }
+    if(this.frozen && --this.frozen===0)this.emit({cue:'thaw'})
     if(this.gap){
       if(--this.gap===0) this.deploy()
     }else if(!this.enemies.some(e=>e.hp>0)){
+      this.frozen=0
       this.snowman=undefined
       if(this.wave+1===this.level.waves.length){
         this.wave++
@@ -658,7 +686,7 @@ export class Game {
     for(const cmd of inputs){
       if(!Array.isArray(cmd)||cmd.length<2||cmd.length>4||!cmd.every(Number.isSafeInteger)) return null
       const [tick,action,x,y]=cmd
-      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Route) return null
+      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Frost) return null
       if(action<=Action.Aim ? cmd.length!==4||Math.abs(x)>5000||Math.abs(y)>15000 :
         action===Action.Route ? cmd.length!==3||Math.abs(x)!==1 :
         action===Action.Gun ? cmd.length!==3||x<0||x>3 : cmd.length!==2) return null

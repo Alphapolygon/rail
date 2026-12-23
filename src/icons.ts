@@ -1,4 +1,8 @@
 const paths: Record<string, string> = {
+  frost:'M12 1V23 M8 3L12 6L16 3 M8 21L12 18L16 21 M2 6L22 18 M2 18L22 6 M2 10L6 8V4 M18 20V16L22 14 M2 14L6 16V20 M18 4V8L22 10',
+  star:'M12 1L15.3 8L23 9L17.4 14.5L19 22L12 18.3L5 22L6.6 14.5L1 9L8.7 8Z',
+  lock:'M5 10H19V21H5Z M8 10V7A4 4 0 0 1 16 7V10 M12 14V17',
+  map:'M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z M9 2V19 M15 5V22',
   book:'M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21 M5 9L9 10 M5 13L9 14 M15 10L19 9 M15 14L19 13',
   cup: 'M6 3H18V9C18 18 6 18 6 9Z M6 5H2V7Q2 12 7 12 M18 5H22V7Q22 12 17 12 M12 16V20 M7 21H17',
   gear: 'M10 2H14L15 5L17 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L7 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5Z M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12Z',
@@ -17,7 +21,7 @@ const paths: Record<string, string> = {
 }
 
 export function icon(name: string) {
-  const fill = ['go', 'pause', 'down', 'heart', 'bolt'].includes(name)
+  const fill = ['go', 'pause', 'down', 'heart', 'bolt', 'star'].includes(name)
   return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}" fill="${fill?'currentColor':'none'}" stroke="${fill?'none':'currentColor'}" stroke-width="2.1" /></svg>`
 }
 

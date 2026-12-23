@@ -5,7 +5,14 @@ import {el} from './hud'
 export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>boolean){
   const area=el('hud')
   const cover=new Set<number>()
+  const steerKeys=new Set<string>()
+  let hand:number|undefined
   let active:number|undefined
+  function steer(direction=0){
+    const left=steerKeys.has('KeyA') || steerKeys.has('ArrowLeft')
+    const right=steerKeys.has('KeyD') || steerKeys.has('ArrowRight')
+    effects.stride=direction || Number(right)-Number(left)
+  }
   let lastAim=-1
 
   function pedal(id:number,down:boolean){
@@ -46,11 +53,18 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
     const button=(e.target as Element).closest('button')
     if(button?.id==='pause')return
     e.preventDefault()
+    if(button?.id==='frost' && e.button===0)return game.input(Action.Frost)
     if(game.choosing){
       if(!button && e.button===0)game.input(Action.Route,coords(e).u<0?-1:1)
       return
     }
     if(game.giftRun){
+      if(button?.id==='pedal'){
+        area.setPointerCapture(e.pointerId)
+        hand=e.pointerId
+        steer(Math.max(-1,Math.min(1,coords(e).u*3)))
+        return
+      }
       if(!button && e.button===0)shoot(game,e.pointerType==='touch'?Action.Tap:Action.Fire,e)
       return
     }
@@ -78,6 +92,10 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   area.addEventListener('pointermove',e=>{
     const game=get()
     if(!game)return
+    if(e.pointerId===hand && game.giftRun){
+      steer(Math.max(-1,Math.min(1,coords(e).u*3)))
+      return
+    }
     if(e.pointerType==='mouse'){
       effects.cursor=(e.target as Element).closest('button')?null:{...coords(e),touch:false}
       area.classList.toggle('aim',!!effects.cursor)
@@ -89,6 +107,10 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   })
   area.addEventListener('pointerleave',()=>{effects.cursor=null})
   function end(e:PointerEvent){
+    if(hand===e.pointerId){
+      hand=undefined
+      steer()
+    }
     pedal(e.pointerId,false)
     if(e.pointerId===active){
       get()?.input(Action.Release)
@@ -107,10 +129,16 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   window.addEventListener('keydown',e=>{
     const game=get()
     if(!game)return
+    if(game.giftRun && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)){
+      e.preventDefault()
+      steerKeys.add(e.code)
+      steer()
+    }
     if(game.choosing && !e.repeat){
       if(e.code==='KeyA'||e.code==='ArrowLeft')game.input(Action.Route,-1)
       if(e.code==='KeyD'||e.code==='ArrowRight')game.input(Action.Route,1)
     }
+    if(e.code==='KeyF' && !e.repeat)game.input(Action.Frost)
     if(e.code==='Space'){
       e.preventDefault()
       if(!e.repeat)pedal(-1,true)
@@ -118,9 +146,13 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
     if(/^Digit[1-4]$/.test(e.code))game.input(Action.Gun,Number(e.code[5])-1)
   })
   window.addEventListener('keyup',e=>{
+    if(steerKeys.delete(e.code))steer()
     if(e.code==='Space')pedal(-1,false)
   })
   return ()=>{
+    steerKeys.clear()
+    hand=undefined
+    steer()
     cover.clear()
     active=undefined
     lastAim=-1

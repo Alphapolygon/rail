@@ -9,7 +9,7 @@ export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
   game.input(Action.Release)
 }
 
-export function play(touch=false,delay=32,rules?:number,collect=false,route=0,hunt=false){
+export function play(touch=false,delay=32,rules?:number,collect=false,route=0,hunt=false,ice=false){
   const g=new Game(undefined,rules)
   let fire=0
   while(!g.finished && g.tick<maxTicks){
@@ -23,6 +23,7 @@ export function play(touch=false,delay=32,rules?:number,collect=false,route=0,hu
       }
     }
     if(g.phase!=='combat')continue
+    if(ice && g.canFreeze && g.elapsed>114)g.input(Action.Frost)
     if(!g.ammo[g.gun])g.input(Action.Cover)
     if(g.duck&&g.ammo[0]===9)g.input(Action.Rise)
     if(g.tick<fire ||g.duck ||g.cover>.2)continue

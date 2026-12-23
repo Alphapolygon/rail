@@ -1,3 +1,4 @@
+import {award,selectStage,updateRoute,goldUnlocked} from './route'
 import {archive,beginStory,chapter} from './story'
 import {icons,icon} from './icons'
 import {animateTitle} from './title'
@@ -28,6 +29,8 @@ const deploy=el('deploy') as HTMLButtonElement
 const refresh=()=>{
   el('sound').innerHTML=icon(preferences.sound?'volume':'mute')
   el('sound').setAttribute('aria-label',preferences.sound?'Mute audio':'Enable audio')
+  updateRoute()
+  effects.gold=goldUnlocked()
   el('best').textContent=format(scores.best)
   audio.enable(preferences.sound,preferences.music)
 }
@@ -43,6 +46,11 @@ function home(){
 }
 function soundAndFx(e:Effect){
   if(!game)return
+  if(e.cue==='clear'){
+    award(game.node,game.stars)
+    effects.gold=goldUnlocked()
+    if(game.stars===7)audio.cue('charged')
+  }
   audio.cue(e.cue,game.combo)
   effects.event(game,e)
 }
@@ -52,7 +60,11 @@ function begin(){
   beginStory()
   chapter(0,()=>void start())
 }
-async function start(){
+function practice(stop:number){
+  beginStory()
+  void start(stop)
+}
+async function start(from?:number){
   if(loading)return
   loading=true
   audio.unlock()
@@ -63,7 +75,7 @@ async function start(){
   deploy.disabled=true
   deploy.innerHTML='DEPLOYING…'
   resetInputs()
-  game=new Game(soundAndFx)
+  game=new Game(soundAndFx,undefined,from)
   effects.reset()
   try{
     if(!renderer){
@@ -72,7 +84,7 @@ async function start(){
       await instance.init(el('world'),game)
       renderer=instance
     }
-    scores.begin()
+    if(from===undefined)scores.begin()
     paused=false
     scene=''
     el('hud').hidden=false
@@ -83,7 +95,7 @@ async function start(){
     console.error(error)
     home()
     panel('VIDEO ERROR','<p>Couldn’t start the 3D renderer. Check that hardware acceleration and WebGPU or WebGL 2 are available.</p><button id="again">TRY AGAIN</button>',closePanel)
-    el('again').onclick=start
+    el('again').onclick=()=>void start(from)
   }finally{
     loading=false
     deploy.disabled=false
@@ -101,15 +113,16 @@ function pause(){
     paused=false
     last=performance.now()
     audio.unlock()
-    audio.play(Math.floor(game!.node/3))
+    audio.play(game!.node===8?3:Math.floor(game!.node/3))
   }
   pauseMenu(resume,home,refresh)
 }
 function finish(g:Game){
   resetInputs()
   audio.stop()
-  const record=scores.finish(g)
-  const show=()=>result(g,record,begin,home,()=>scores.board(show),scores.canPost?()=>scores.entry(g,show):undefined)
+  const ranked=g.practice===undefined
+  const record=ranked && scores.finish(g)
+  const show=()=>result(g,record,begin,home,()=>scores.board(show),()=>practice(g.node),ranked && scores.canPost?()=>scores.entry(g,show):undefined)
   if(g.phase==='victory')chapter(3,show)
   else show()
 }
@@ -119,11 +132,11 @@ function draw(g:Game){
     scene=key
     if(g.phase==='transit'){
       effects.line(g.level.arrival,g.tick)
-      audio.play(Math.floor(g.node/3))
+      audio.play(g.node===8?3:Math.floor(g.node/3))
     }
     if(g.phase==='clear')effects.line(g.level.clear,g.tick)
   }
-  renderer!.render(g,effects.glow(g.tick),preferences.reduced)
+  renderer!.render(g,effects.glow(g.tick),preferences.reduced,effects.stride)
   effects.draw(g,preferences.banter,preferences.reduced)
   hud(g,preferences.toggle)
 }
@@ -147,7 +160,7 @@ function frame(now:number){
     }
     if(!paused)draw(run)
     if(run.finished)finish(run)
-  }else if(!el('home').hidden && !preferences.reduced)art(now)
+  }else if(!el('home').hidden && !preferences.reduced)art(now,effects.gold)
   last=now
   requestAnimationFrame(frame)
 }
@@ -167,6 +180,7 @@ el('sound').onclick=()=>{
   refresh()
   if(preferences.sound){audio.unlock();audio.cue('button')}
 }
+el('trail').onclick=()=>selectStage(practice)
 el('book').onclick=archive
 deploy.onclick=begin
 window.addEventListener('keydown',e=>{

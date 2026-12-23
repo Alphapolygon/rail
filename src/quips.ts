@@ -12,6 +12,7 @@ export const lines = {
   hit: ["Hey! That's my good spleen!", "Holly just patched that hole!", "You just lost your dental plan."],
   launcher: ["Oh, I am absolutely keeping this."],
   cookie: ["I like mine extra crispy.", "Should've brought milk.", "You were bread for this.", "That's how I crumble 'em."],
+  frost: ["Welcome to the North Pole.", "Freeze! Always wanted to say that.", "Anybody want a cold one?", "Elf. On the rocks."],
   parry: ["Wrong address.", "Special delivery. Sign here.", "You dropped this."],
   snowman: ["He was on thin ice.", "I never liked his nose.", "Some assembly required."],
   armory: ["Three rockets? You shouldn't have.", "Now THIS is a stocking stuffer."],

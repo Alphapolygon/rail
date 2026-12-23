@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Game,Action,HZ,type Effect} from '../src/game'
+import {Trail} from '../src/trail'
+import {Game,Action,HZ,freezeTime,type Effect} from '../src/game'
 import {stage,FOCAL,walkTicks} from '../src/stage'
 import {headY,project,resolve} from '../src/combat'
 import {giftAt,giftInterval,giftStart} from '../src/gifts'
@@ -328,4 +329,69 @@ test('gingerbread runs toward Santa, previous score tickets keep their original 
   assert.equal(old.score,484200)
   assert.equal(Game.replay(old.inputs,4)?.score,old.score)
   assert.ok(play(false,35,5,true,1,true).kills>=old.kills+10)
+})
+test('Frost stops live attacks and grenades while reload and stage clock continue',()=>{
+  const {g,cues}=live()
+  g.ammo[0]=4
+  while(!cues.some(e=>e.cue==='alarm') && g.elapsed<580)g.step()
+  const e=g.enemies.find(e=>e.crisis)!
+  const at={x:1,y:1,d:4}
+  g.grenades.push({...at,origin:at,age:140})
+  const {stateTime}=e
+  const remain=g.remaining
+  g.input(Action.Frost)
+  g.input(Action.Frost)
+  assert.equal(g.inputs.length,1)
+  g.input(Action.Cover)
+  advance(g,freezeTime)
+  assert.equal(e.stateTime,stateTime)
+  assert.equal(g.grenades[0].age,140)
+  assert.equal(g.ammo[0],9)
+  assert.equal(g.frozen,0)
+  assert.equal(g.remaining,remain-freezeTime)
+  assert.equal(g.lives,3)
+  advance(g,1)
+  assert.equal(e.stateTime,stateTime-1)
+  assert.equal(g.grenades[0].age,141)
+})
+
+test('Frost recharges on kills and replay checks reject duplicate or pre-Frost activations',()=>{
+  const g=play(false,35,undefined,true,1,true,true)
+  const casts=g.inputs.filter(cmd=>cmd[1]===Action.Frost)
+  assert.equal(g.phase,'victory')
+  assert.ok(casts.length>=7 && casts.length<=1+Math.floor(g.kills/9))
+  assert.equal(Game.replay(g.inputs)?.score,g.score)
+  assert.equal(Game.replay(g.inputs,5),null)
+  assert.equal(Game.replay(g.inputs.flatMap(c=>c===casts[0]?[c,c]:[c])),null)
+  const legacy=play(false,35,5,true,1,true)
+  assert.equal(legacy.score,550100)
+  assert.equal(Game.replay(legacy.inputs,5)?.score,legacy.score)
+})
+
+test('stage stars persist across attempts, require clearing and only open adjacent stops',()=>{
+  const route=new Trail()
+  assert.equal(route.encoded,'0--------')
+  route.cleared(4,7)
+  assert.equal(route.total,0)
+  route.cleared(0,5)
+  route.cleared(0,3)
+  route.cleared(1,1)
+  const restored=new Trail(route.encoded)
+  assert.equal(restored.total,4)
+  assert.equal(restored.encoded,'710------')
+  assert.equal(new Trail('77X732').encoded,'770------')
+  for(let i=0;i<stage.length;i++)restored.cleared(i,7)
+  assert.equal(restored.total,27)
+  for(const node of [0,2,4,8]){
+    const g=new Game(undefined,undefined,node)
+    assert.equal(g.node,node)
+    assert.deepEqual(g.props.map(p=>p.kind),stage[node].props.map(p=>p.kind))
+    // Let the balcony elf run past the snowman.
+    advance(g,g.transitTime+120)
+    assert.equal(g.stars,5)
+    shoot(g,g.snowman!,.67)
+    assert.equal(g.stars,7)
+    while(g.lives===3)g.step()
+    assert.equal(g.stars,3)
+  }
 })

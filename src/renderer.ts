@@ -61,7 +61,10 @@ class SpriteBatch {
     const strength=floor(clamp(effects.z.sub(depth.mul(.018)).add(flash),.35,1.3).mul(32)).div(32)
     const lit=sample.rgb.mul(strength)
     const alarm=vec3(max(lit.r,.8),lit.g.mul(.4),lit.b.mul(.32))
-    mat.colorNode=mix(mix(lit,alarm,effects.y.mul(.56)),vec3(1.4,1.4,1.4),effects.x)
+    const glint=step(.9,fract(uv().x.mul(3).add(uv().y.mul(4))))
+    const ice=vec3(.09,.52,.84).mul(lit.r.add(lit.g).add(lit.b).add(.24)).add(glint.mul(.19))
+    const normal=mix(lit,alarm,effects.y.mul(.56))
+    mat.colorNode=mix(mix(normal,ice,effects.w),vec3(1.4,1.4,1.4),effects.x)
     mat.opacityNode=sample.a.mul(frames.w)
     const geometry=new T.PlaneGeometry(1,1)
     geometry.translate(0,.5,0)
@@ -153,6 +156,7 @@ class SpriteBatch {
       const yaw=Math.atan2(cam.position.x-e.x,cam.position.z+this.origin+e.d)
       this.draw(e.x,e.y+.018,e.d-.35*k,1.4*k,.83*k,6,6,1,fade,0,0,1,0,true)
       this.draw(e.x,e.y,e.d,2*k,2*k,e.frame,e.kind==='boss'?14:roles.indexOf(e.kind),e.flip,fade,e.flash/8,+e.crisis,1.28,yaw)
+      if(game.iced(e))this.fx.setW(this.mesh.count-1,.8)
       if(e.kind==='boss' && e.hp>0){
         for(let i=0;i<2;i++){
           if(e.launchers[i])this.draw(e.x+armX(i),e.y+armY-.49,e.d-.1,.94,1,5,6)
@@ -253,7 +257,9 @@ export class Renderer {
     if(this.slow>24 && this.ratio>.65)this.setRatio(Math.max(.65,this.ratio*.8))
     if(this.fast>210 && this.ratio<this.cap)this.setRatio(Math.min(this.cap,this.ratio*1.14))
   }
-  private walk(game:Game,reduced:boolean){
+  private strafe=0
+  private lastStep=0
+  private walk(game:Game,reduced:boolean,direction:number){
     // Ease only the ends so we travel at an even pace under the gantry.
     const t=game.walk
     const ramp=(x:number)=>ease(Math.max(0,Math.min(1,x)))
@@ -270,14 +276,20 @@ export class Renderer {
     const shift=game.crossing?lane(d):0
     const heading=game.crossing&&!reduced?-Math.atan((lane(d+2.6)-shift)/5):0
     const y=EYE+deck+.039*Math.cos(stride*2)*swing
-    this.camera.position.set(x+shift,y,-originAt(game.leg)-d)
+    // Keep both ends centred on the rail, and brake before the next fight.
+    const delta=Math.max(0,game.elapsed-this.lastStep)
+    this.lastStep=game.elapsed
+    this.strafe+=(direction-this.strafe)*(1-Math.exp(-delta/15))
+    const offset=game.giftRun?this.strafe*speed*.67:0
+    this.camera.position.set(x+shift+offset,y,-originAt(game.leg)-d)
     this.camera.rotation.set(
       (.085*Math.sin(2*Math.PI*t)-.08*Math.sin(4*Math.PI*t))*swing,
-      heading+(.085*side*Math.cos(2*Math.PI*t)+.009*Math.sin(stride))*swing,
+      heading+(reduced?0:offset*.058)+(.085*side*Math.cos(2*Math.PI*t)+.009*Math.sin(stride))*swing,
       .012*Math.sin(stride)*swing
     )
   }
-  render(game:Game,pulse:number,reduced:boolean){
+  render(game:Game,pulse:number,reduced:boolean,direction=0){
+    if(!game.giftRun)this.strafe=this.lastStep=0
     if(game.node!==this.node)this.enter(game)
     const cam=this.camera
     if(game.phase==='transit' && !reduced){
@@ -286,7 +298,7 @@ export class Renderer {
       cam.position.y+=Math.sin(t*23)*.04
       cam.lookAt(this.look.getPoint(t))
     }else if(game.phase==='advance'){
-      this.walk(game,reduced)
+      this.walk(game,reduced,direction)
     }else{
       cam.position.set(0,EYE-game.cover*.65,game.cover*.25-originAt(game.leg))
       cam.rotation.set(0,0,game.roll)

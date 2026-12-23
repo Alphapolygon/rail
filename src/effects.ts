@@ -1,4 +1,4 @@
-import {HZ,type Cue,type Effect,type Game} from './game'
+import {HZ,freezeTime,type Cue,type Effect,type Game} from './game'
 import {armX,armY,headY,project,type Aim,type Body} from './combat'
 import {giftAt,giftCount} from './gifts'
 import {flyingGift} from './gift-art'
@@ -85,6 +85,8 @@ export class Effects {
   private text=''
   private serial:Partial<Record<Quip,number>>={}
   private aim:Aim={u:0,v:0,touch:false}
+  gold=false
+  stride=0
   cursor:Aim|null=null
   constructor(){this.resize()}
   resize(){
@@ -135,6 +137,9 @@ export class Effects {
     if(at||aim||label){
       const pos=at?this.locate(game,at):aim?{x:(.5+aim.u)*W,y:this.H/2+aim.v*W}:{x:W/2,y:this.H*.55}
       const life=cue==='water'?218:cue==='impact'?390:label?92:cue==='enemy'?16:impacts.includes(cue)?19:66
+      if(game.frozen && (cue==='kill'||cue==='crumble'||cue==='counter')){
+        this.pieces.push({x:pos.x,y:pos.y,cue:'glass',start:tick,life:52,seed:tick*61})
+      }
       this.pieces.push({x:pos.x,y:pos.y,cue,label,start:tick,life,seed:tick*17+this.pieces.length*31+2})
     }
   }
@@ -258,7 +263,7 @@ export class Effects {
         const height=water?430:rand()*220
         const ry=-height*f+(water?320:220)*f*f
         const size=Math.floor(rand()*(cue==='crumble'?11:5))+2
-        this.rect(x+rx,y+ry,size,water||cue==='glass'?size*2:size,palette[i%3])
+        this.rect(x+rx,y+ry,size,water||cue==='glass'?size*2:size,palette[i%palette.length])
       }
     }
     if(label){
@@ -286,7 +291,7 @@ export class Effects {
         this.rect(x-width/2-2,y-.31*s-10,width+3,8,dark)
         for(let j=0;j<e.hp;j++)this.rect(x-width/2+j*12,y-.31*s-8,10,4,gold)
       }
-      if(e.crisis){
+      if(e.crisis && !game.frozen){
         const r=Math.max(34,s*.39*e.scale)+e.stateTime*.18
         this.halo(x,y,r*1.4,'#ff1512')
         this.cross(x,y,r,dark,8)
@@ -310,13 +315,13 @@ export class Effects {
     for(const g of game.grenades){
       const {x,y}=this.locate(game,g)
       const r=26+g.age*.044
-      this.halo(x,y,62,'#fa3e0a')
+      this.halo(x,y,62,game.frozen?aqua:'#fa3e0a')
       this.circle(x,y,r,dark,6)
-      this.circle(x,y,r,red,4)
+      this.circle(x,y,r,game.frozen?aqua:red,4)
       this.circle(x,y,r,white,4,-Math.PI/2,Math.PI*(1.5-2*g.age/192))
       this.rect(x-7,y-23,14,9,gold)
       this.circle(x,y,13,dark,11)
-      this.circle(x,y,9,t%20<10?'#ff6431':'#d71933',15)
+      this.circle(x,y,9,game.frozen?'#109cfd':t%20<10?'#ff6431':'#d71933',15)
       this.rect(x-16,y-3,32,6,white)
       this.rect(x-9,y-11,6,5,'#fff2b0')
     }
@@ -329,8 +334,77 @@ export class Effects {
       const x=(rand()*W+32*Math.sin(i+t*.8)+speed*26*t+W)%W
       const y=(rand()*this.H+t*speed*117+game.cover*48)%this.H
       const size=Math.round(speed*2.7+.3)
-      this.rect(x,y,size,size,speed>.85?'#edfaffcb':'#bdeaff9e')
+      if(this.gold){
+        if(speed>.85){
+          this.rect(x-size,y,size*3,2,gold)
+          this.rect(x,y-size,2,size*3,gold)
+        }
+        this.rect(x,y,size,size,'#ffee9d')
+      }else this.rect(x,y,size,size,speed>.85?'#edfaffcb':'#bdeaff9e')
     }
+  }
+  private iceFrame(remaining:number,reduced:boolean){
+    const c=this.c
+    const age=freezeTime-remaining
+    const rand=randomSequence(6541)
+    const f=Math.min(1,remaining/28)
+    c.save()
+    c.globalAlpha=f
+    const tint=c.createLinearGradient(0,0,W,0)
+    tint.addColorStop(0,'#52d4ffaa')
+    tint.addColorStop(.14,'#41cfff11')
+    tint.addColorStop(.86,'#41cfff11')
+    tint.addColorStop(1,'#52d4ffaa')
+    c.fillStyle=tint
+    c.fillRect(0,0,W,this.H)
+    for(const dir of [-1,1]){
+      c.save()
+      c.translate(dir===1?0:W,0)
+      c.scale(dir,1)
+      for(let j=0;j<57;j++){
+        const y=this.H*(.08+j*.014)
+        const height=7+rand()*36
+        const rise=(rand()-.5)*68
+        const progress=reduced?1:Math.max(0,Math.min(1,(age-rand()*12)/18))
+        const size=(5+rand()**3*29)*progress
+        c.fillStyle=j%3?'#479ad8d0':'#b8ffffdc'
+        c.beginPath()
+        c.moveTo(0,y);c.lineTo(size,y+rise);c.lineTo(0,y+height)
+        c.fill()
+        c.fillStyle='#edffffb5'
+        c.beginPath();c.moveTo(0,y);c.lineTo(size,y+rise);c.lineTo(0,y+height*.24);c.fill()
+      }
+      c.restore()
+    }
+    if(!reduced && age<26){
+      c.globalAlpha=.6*(1-age/26)
+      this.circle(W/2,this.H*.5,age*22,aqua,12)
+      this.circle(W/2,this.H*.5,age*22+12,white,3)
+    }
+    c.restore()
+  }
+  private celebration(t:number){
+    const c=this.c
+    c.save()
+    for(let i=0;i<5;i++){
+      const age=t-23*i
+      if(age<=0||age>=77)continue
+      const x=[106,382,256,447,95][i],y=this.H*[.24,.32,.21,.23,.34][i]
+      const tint=[gold,aqua,'#ff5472',gold,aqua][i]
+      const rand=randomSequence(600+i)
+      const radius=128*(1-Math.exp(-age/25))
+      c.globalAlpha=(1-age/77)**.6
+      this.halo(x,y,94*(1-age/77),tint)
+      for(let j=0;j<48;j++){
+        const angle=Math.PI*j/24
+        const speed=.4+rand()*.63
+        const px=x+Math.sin(angle)*radius*speed
+        const py=y+Math.cos(angle)*radius*speed+age**2*.011
+        this.rect(px,py,4,4,j%3?tint:white)
+        this.rect(px-9*Math.sin(angle),py-9*Math.cos(angle)-4,2,2,tint)
+      }
+    }
+    c.restore()
   }
   private foreground(game:Game,reduced:boolean){
     const c=this.c
@@ -353,6 +427,18 @@ export class Effects {
         this.rect(labelX-60,y+75,120,5,dark)
         this.rect(labelX-60,y+75,120*game.reloadPhase,5,aqua)
       }
+    }
+    if(this.gold && age<12 && !reduced){
+      const targetX=W*(this.aim.u+.5)
+      const targetY=this.H/2+this.aim.v*W
+      c.save()
+      c.globalAlpha=.79*(1-age/12)
+      c.beginPath()
+      c.moveTo(x+42,weaponY+19)
+      c.lineTo(targetX,targetY)
+      c.strokeStyle=gold;c.lineWidth=7;c.stroke()
+      c.strokeStyle=white;c.lineWidth=3;c.stroke()
+      c.restore()
     }
     if(age<9){
       c.globalAlpha=1-age/9
@@ -422,7 +508,7 @@ export class Effects {
     }
     if(this.cursor && (game.phase==='combat'||game.giftRun) && !game.duck){
       const px=W*(aim.u+.5),py=this.H/2+aim.v*W
-      this.cross(px,py,15,dark,5);this.cross(px,py,15,white,2)
+      this.cross(px,py,15,dark,5);this.cross(px,py,15,this.gold?gold:white,2)
       this.rect(px-2,py-2,4,4,red)
     }
   }
@@ -430,7 +516,9 @@ export class Effects {
     const c=this.c
     c.clearRect(0,0,W,this.H)
     if(game.node<3||game.node>=6)this.snow(game,reduced)
+    if(game.frozen)this.iceFrame(game.frozen,reduced)
     if(game.phase==='combat')this.targets(game)
+    if(game.phase==='clear' && game.node===8 && !reduced)this.celebration(game.elapsed)
     if(game.giftRun){
       for(let slot=0;slot<giftCount;slot++){
         if(game.giftMask&(1<<slot))continue

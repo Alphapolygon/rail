@@ -29,10 +29,11 @@ export function help(close:()=>void){
     ['target','SHOOT FIRST','Tap or left-click dark elves. Aim for heads to deal double damage. Chain kills without missing for up to 5× points.'],
     ['down','DUCK TO RELOAD','Hold the bottom pedal, Space or right-click. Your pistol refills in cover. Release to fire again.'],
     ['bolt','RED SIGHT = DANGER','Drop the shooter or duck before the ring runs out. Duck on the blue DUCK! cue to reflect a shot for +750. Blast gingerbread rushers and shoot grenades in midair. Break glass to hit snipers.'],
+    ['frost','FREEZE ATTACKS','Tap Frost or press F to freeze attackers and grenades for 1.8 seconds. Keep shooting! Every nine kills refill one charge. The clock keeps running.'],
     ['shield','HIT THEM WHERE IT HURTS','Aim above shields. Shoot drums and hanging lights. Grab weapon drops, then switch in cover with the badge, wheel or keys 1–4.']
   ]
   panel('HOW TO PLAY',items.map(([ico,title,text])=>'<div class="hint '+(ico==='bolt'?'danger':'')+'">'+icon(ico)+'<p><strong>'+title+'</strong>'+text+'</p></div>').join('')+
-    '<p>Krampus made off with Holly and your sleigh. Fight through nine stops. Each clear adds 15 seconds. Shoot all three flying gifts on a walk for a shield that blocks one hit. Gift shots are free.</p><p>Find a snowman at each stop. Every third one restores a heart or gives extra points. At forks, tap left for rockets or right to fight two extra elves for 5,000 points.</p><button class="primary" id="done">GOT IT</button>',close)
+    '<p>Krampus made off with Holly and your sleigh. Fight through nine stops. Each clear adds 15 seconds. Shoot all three flying gifts on a walk for a shield that blocks one hit. Gift shots are free. Steer on gift walks by sliding across the Move pedal or pressing A/D.</p><p>Find a snowman at each stop. Every third one restores a heart or gives extra points. At forks, tap left for rockets or right to fight two extra elves for 5,000 points.</p><button class="primary" id="done">GOT IT</button>',close)
   el('done').onclick=close
 }
 export function pauseMenu(resume:()=>void,quit:()=>void,refresh:()=>void){
@@ -47,23 +48,33 @@ export function pauseMenu(resume:()=>void,quit:()=>void,refresh:()=>void){
     el('quit').onclick=quit
   }
 }
-export function result(game:Game,best:boolean,retry:()=>void,home:()=>void,scores:()=>void,submit?:()=>void){
+export function result(game:Game,best:boolean,retry:()=>void,home:()=>void,scores:()=>void,checkpoint:()=>void,submit?:()=>void){
   const win=game.phase==='victory'
+  const practice=game.practice!==undefined
+  const completed=game.node+Number(win)-(game.practice??0)
   const line=win?'“Tell the kids I got stuck in traffic.”':game.remaining<=0?'“Christmas is postponed. Again.”':'“Get the mall Santa. He’s on.”'
   const bonus=win?'<p class="bonus">Includes '+(game.lives*5000+Math.floor(game.remaining/120-15)*100).toLocaleString('en-US')+' for time and lives left.</p>':''
-  panel(win?'STAGE CLEAR':'GAME OVER',`
-    <div class="total"><small>${best?'NEW PERSONAL BEST':'FINAL SCORE'}</small><strong>${format(game.score)}</strong></div>
+  panel(win?'XMAS SAVED!':'GAME OVER',`
+    <div class="total"><small>${practice?'PRACTICE • UNRANKED':best?'NEW PERSONAL BEST':'FINAL SCORE'}</small><strong>${format(game.score)}</strong></div>
     <div class="stats">
-      <div><b>${game.node+Number(win)}/${stage.length}</b>STOPS</div>
+      <div><b>${completed}/${stage.length-(game.practice??0)}</b>STOPS</div>
       <div><b>${game.kills}</b>KILLS</div>
       <div><b>${game.heads}</b>HEADSHOTS</div>
       <div><b>${game.accuracy}%</b>ACCURACY</div>
+    </div>
+    <div class="stats spoils">
+      <div><b>${game.gifts}</b>GIFTS</div>
+      <div><b>${game.snowmen}</b>SNOWMEN</div>
+      <div><b>${game.parries}</b>REFLECTS</div>
+      <div><b>${game.bounties}</b>BOUNTIES</div>
     </div>${bonus}
     ${preferences.banter?'<p class="quote">'+line+'</p>':''}
     ${submit?'<button id="post">'+icon('cup')+'POST SCORE</button>':''}
-    <button class="primary" id="retry">${icon('reload')}PLAY AGAIN</button>
+    <button class="primary" id="retry">${icon('reload')}${practice?'START FULL RUN':'PLAY AGAIN'}</button>
+    ${!win && (game.node>0||practice)?'<button id="checkpoint">'+icon('map')+'RETRY '+game.level.sign+' • PRACTICE</button>':''}
     <div class="row"><button id="board">HIGH SCORES</button><button id="homeBtn">MAIN MENU</button></div>`)
   el('retry').onclick=retry
+  if(!win && (game.node>0||practice))el('checkpoint').onclick=checkpoint
   el('board').onclick=scores
   el('homeBtn').onclick=home
   if(submit)el('post').onclick=submit

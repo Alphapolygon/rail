@@ -80,7 +80,7 @@ export class Scores {
     this.pass=enabled?request<Pass>('/runs',this.run.signal).catch(()=>null):Promise.resolve(null)
   }
   finish(game:Game){
-    if(!game.score)return false
+    if(game.practice!==undefined || !game.score)return false
     const record=game.score>this.best
     if(record){
       this.best=game.score
@@ -227,4 +227,3 @@ export class Scores {
     void load()
   }
 }
-

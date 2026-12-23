@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="game-release" content="overdrive">
+  <meta name="game-release" content="encore">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#070917">
   <meta name="description" content="Santa’s got a list and nine rounds. Take on dark elves in a Christmas arcade rail shooter.">
@@ -35,16 +35,17 @@
             <button id="help"><span data-icon="target"></span>HOW TO PLAY</button>
           </div>
         </nav>
+        <button id="trail"><span data-icon="map"></span>STAGE SELECT <i></i><span data-icon="star"></span><strong id="earned"></strong></button>
       </section>
       <section id="hud" hidden aria-label="Combat">
         <div class="top">
-          <div><small>SCORE</small><strong id="score">000000</strong><small id="combo"></small></div>
+          <div><small id="score-label">SCORE</small><strong id="score">000000</strong><small id="combo"></small></div>
           <div id="clock"><small>TIME</small><strong id="time">40.00</strong></div>
           <div class="lives"><small id="area"></small><strong id="health"></strong><small id="guard" hidden><span data-icon="shield"></span>SHIELD</small></div>
           <button class="icon" id="pause" aria-label="Pause" data-icon="pause"></button>
         </div>
         <div id="boss" hidden><small>KRAMPUS</small><div><i></i></div></div>
-        <div id="banner" hidden><small></small><strong></strong><span></span></div>
+        <div id="banner" hidden><small></small><strong></strong><span></span><div id="medals" hidden></div></div>
         <div id="fork" hidden>
           <div class="fork-card" id="armory"><small>LEFT • A</small><strong>ARMORY</strong><span>+3 ROCKETS</span></div>
           <div class="fork-card" id="bounty"><small>RIGHT • D</small><strong>BOUNTY</strong><span>+2 ELVES • +5,000</span></div>
@@ -56,7 +57,10 @@
           </div>
           <div class="ammo"><button id="weapon" aria-label="Switch weapon in cover"></button>
           <div id="pips"></div><strong id="count"></strong></div>
-          <button id="pedal"><span data-icon="down"></span><span id="pedalText">COVER / RELOAD</span><kbd>SPACE</kbd></button>
+          <div class="pedals">
+            <button type="button" id="frost" aria-label="Freeze attacks (F)"><span data-icon="frost"></span><b id="ice">FROST</b><i></i></button>
+            <button id="pedal"><span data-icon="down"></span><span id="pedalText">COVER / RELOAD</span><kbd>SPACE</kbd></button>
+          </div>
         </div>
       </section>
       <section id="overlay" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></div></section>

@@ -1,6 +1,6 @@
 #hud { touch-action:none }
 #hud button { touch-action:none }
-#hud.aim { cursor:none }
+#hud.aim.targeting { cursor:none }
 .top {
   position:absolute;
   top:0;
@@ -130,3 +130,39 @@
 .fork-time { position:absolute; top:112%; width:66%; left:17%; height:1.2cqw; background:#091431; box-shadow:0 0 0 .45cqw #0f1729 }
 .fork-time i { display:block; height:100%; background:#fff3cb; transform-origin:left }
 @media (pointer:coarse){.fork-card small { font-size:0 }.fork-card small:before { content:'TAP LEFT'; font-size:3.3cqw } #bounty small:before { content:'TAP RIGHT' }}
+.pedals { display:flex; gap:2.1cqw }
+#pedal { flex:1 1 0; min-width:0 }
+#frost {
+  flex:0 0 23%; padding:0; height:8.1cqh; position:relative; gap:.3em;
+  color:#b7c8e7; background:linear-gradient(#1b2b47,#0f1629);
+  font-size:3.26cqw; font-weight:800; border-color:#4c6692;
+}
+#frost svg { color:var(--ice); width:1.55em; height:1.55em }
+#frost i { position:absolute; bottom:.28cqh; left:3%; width:94%; height:.56cqh; background:var(--ice); transform-origin:left }
+#frost.ready {
+  color:white; border-color:#81e6ff; text-shadow:0 .36cqw #07417d;
+  background:linear-gradient(#32bbeb,#11599d 52%,#0a4081 53%,#122d65);
+  box-shadow:inset 0 .45cqw #9cfaff,0 0 2cqw #209cff50;
+}
+#frost.ready svg { color:white }
+#frost.active { color:#13305d; background:#b9f4ff; border-color:white }
+#frost.active i,#frost.active svg { color:#08467c }
+#frost.active i { background:#08467c }
+#frost:not([hidden])+#pedal { font-size:3.82cqw; gap:.4em; padding-inline:1cqw }
+@media (hover:hover) and (pointer:fine) {
+  #frost.ready b:after { content:' F'; font:700 2.6cqw var(--mono); color:#c3eaff }
+  #frost.ready { font-size:2.85cqw }
+}
+#pedal.steer { display:flex; justify-content:space-between; cursor:ew-resize; padding-inline:4cqw }
+#pedal.steer span:first-child { display:none }
+#pedal.steer::before,#pedal.steer::after { background:#172a50; color:white; padding:.6em 1em; font:700 3.2cqw var(--mono) }
+#pedal.steer::before { content:'◀ A' }
+#pedal.steer::after { content:'D ▶' }
+@media (pointer:coarse){
+  #pedal.steer::before { content:'◀' }
+  #pedal.steer::after { content:'▶' }
+}
+#combo:not(:empty)::after {
+  content:''; display:block; width:17cqw; margin-top:.5cqw; height:.5cqw;
+  background:linear-gradient(to right,#ffc129 var(--chain),#354157 var(--chain));
+}
