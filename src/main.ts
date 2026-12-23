@@ -9,6 +9,7 @@ import {el,format,hud} from './hud'
 import {closePanel,flip,panel,preferences} from './state'
 import {help,pauseMenu,result,settings} from './menu'
 import {Scores} from './scores'
+import {ready} from './art'
 
 icons()
 const art=animateTitle()
@@ -59,7 +60,7 @@ async function start(){
   effects.reset()
   try{
     if(!renderer){
-      const {Renderer}=await import('./renderer')
+      const [{Renderer}]=await Promise.all([import('./renderer'),ready()])
       const instance=new Renderer()
       await instance.init(el('world'),game)
       renderer=instance

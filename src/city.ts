@@ -32,11 +32,11 @@ export function city(node:number){
     for(const s of [-1,1])quad(tex,x+s*w/2,y,d,0,depth,h,0,l*(s<0?.85:.64),1,v,ao)
   }
   // Horizon, distant apartment towers, lit roof edges and aerials.
-  front('city',0,-15,47,114,65,1)
+  front('city',0,area===2?-24:-15,47,114,65,1)
   for(let n=0;n<11;n++){
     const x=(n-5)*4.4+random()*1.7
     const d=23+random()*10
-    const h=7+random()*8+Math.abs(x)*.24
+    const h=area===2?3+random()*6+Math.abs(x)*.4:7+random()*8+Math.abs(x)*.24
     box(n%3===0?'tower':'office',x,0,d,3+random()*1.8,h,3,1.08,1,2)
     box('metal',x,h,d+.25,2.4,.48,1,.85)
     box('snow',x,h,d-.05,4,.09,3)
@@ -45,6 +45,72 @@ export function city(node:number){
       front('pink',x,h+1.9,d+.5,.11,.14)
     }
   }
+  function roof(){
+    // The sleigh terminal opens up to the sky on all sides. A lower
+    // maintenance deck sits below a suspended runway for the snipers.
+    top('floor',0,0,-8,12,16,1.08)
+    top('roof',0,.006,-4,4.2,12,1.02,4,10)
+    for(let i=0;i<8;i++){
+      for(const s of [-1,1]){
+        top('stripe',s*1.41,.016,i-.35,.15,.65)
+        top('blue',s*1.59,.017,i-.35,.041,.65)
+        top('metal',s*2,.021,i-.35,.75,1,1.13)
+        top('snow',s*2.35,.03,i-.32,.77,.99)
+      }
+    }
+    box('frost',0,0,7.85,10,.64,9,1,9)
+    top('metal',0,.644,7.85,10,7,1,9,7)
+    front('blue',0,.48,7.82,10,.04)
+    box('metal',0,.67,12.84,12,1.63,.37,.82,8)
+    box('snow',0,2.25,12.77,12,.13,.5,1,10)
+    for(const s of [-1,1]){
+      box('metal',s*3.4,.65,9.95,.49,3.75,.41,.83,1,4)
+      front('candy',s*3.4,.69,9.93,.19,2.62,1,1,7)
+      box('metal',s*2.93,0,8.48,.78,1.28,.8)
+      front('vent',s*2.93,.25,8.46,.65,.85)
+      box('snow',s*2.93,1.24,8.41,.87,.14,.88)
+      box('metal',s*2.97,1.34,8.66,.08,4.06,.08)
+      front('pink',s*2.97,5.25,8.61,.12,.17)
+      for(let j=0;j<3;j++)front('white',s*2.97,4.8-j*.7,8.61,.077,.15)
+      box('frost',s*2.54,0,5.4,.73,1.8,.65,1.2)
+      box('snow',s*2.54,1.78,5.37,.74,.1,.7)
+      box('frost',s*1.99,0,5.1,.63,.94,.85)
+      box('snow',s*1.99,.92,5.08,.67,.1,.86)
+      box('gift',s*2.26,1.04,5.24,.61,.62,.65,1.15)
+      box('brick',s*(4.75+side*.22),0,13.4,1.58,6.1,2,1.06,2,6)
+      box('ice',s*(4.75+side*.22),6,13.26,1.86,.42,2,1.16)
+      if(node===6){
+        box('frost',s*2.96,.68,11.38,1.82,2.35,1,1.2)
+        front('shop',s*2.96,2.03,11.35,1.76,.6)
+      }
+    }
+    // Criss-cross trusses on the lower face of the elevated catwalk.
+    for(let i=0;i<16;i++){
+      const base=positions.length, rise=i%2?.62:-.62
+      front('steel',-3.75+.5*i,rise>0?2.91:3.53,10.05,.51,.1)
+      positions[base+4]+=rise
+      positions[base+7]+=rise
+    }
+    box('metal',0,3.54,9.98,9,.44,2.8,.98,9)
+    front('caution',0,3.64,9.97,8,.24,1,14)
+    front('blue',0,3.51,9.92,8,.041)
+    box('snow',0,3.9,9.94,9,.1,2.9,1,9)
+    for(let i=-4;i<=4;i++){
+      box('metal',i,4,12.1,.065,.96,.08)
+      front(i%2?'pink':'blue',i,4.8,12.04,.12,.13)
+    }
+    for(let i=0;i<3;i++)box('steel',0,4.1+i*.32,12.2,9,.04,.05)
+    if(node!==8){
+      front('sign',0,3.02,9.81,4.7,.76)
+      front('marquee',0,2.69,9.81,4.7,.33)
+    }else{
+      // The stolen sleigh has displaced the rooftop advertising board.
+      front('big',0,.8,11.98,3.7,1.13)
+      front('sign',0,3.12,9.81,3.32,.64)
+    }
+    for(const s of [-1,1])front('led',s*2.92,3.27,9.87,.76,.19,1,3)
+  }
+  function street(){
   for(const s of [-1,1]){
     const x=(5+random())*s
     const h=6.9+random()*5
@@ -175,6 +241,9 @@ export function city(node:number){
       }
     }
   }
+  }
+  if(area===2)roof()
+  else street()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2))

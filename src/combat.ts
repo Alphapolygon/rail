@@ -38,7 +38,7 @@ export function project(pose: Pose, obj: Body, dy=0, dx=0) {
 }
 
 export function headY(e:Enemy) {
-  return e.scale*(e.frame===2 && e.kind!=='boss' ? 1.09 : e.frame===5 ? 1.7 : 1.68)
+  return e.scale*(e.kind==='boss'?1.68:e.frame===2?1.09:e.frame===5?1.62:1.55)
 }
 export function armX(i:number) { return i ? 1.08 : -1.08 }
 export const armY=2.75

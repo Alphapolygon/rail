@@ -2,7 +2,7 @@ import {HZ,type Cue,type Effect,type Game} from './game'
 import {armX,armY,headY,project,type Aim,type Body} from './combat'
 import {guns,hp} from './stage'
 import {lines, type Quip} from './quips'
-import {weaponArt,reloadArt} from './weapon'
+import {hands,magazine} from './art'
 import {randomSequence} from './textures'
 
 interface Burst {
@@ -29,8 +29,7 @@ const colors:Partial<Record<Cue,string[]>>={
   impact:[gold,white,'#b39889'],
   blocked:[white,aqua,gold]
 }
-const weapons=guns.map((_,i)=>[weaponArt(i),weaponArt(i,3),weaponArt(i,6)])
-const loading=reloadArt()
+
 const W=540
 const barricade=(()=>{
   const canvas=document.createElement('canvas')
@@ -281,9 +280,9 @@ export class Effects {
     const aim=this.cursor??this.aim
     const age=t-this.lastShot
     const kick=age>=19||reduced?0:Math.sin(Math.PI*(age/19)**.5)
-    const x=W*(.525+aim.u*.115)+kick*16
+    const x=W*(.562+aim.u*.09)+kick*9
     const lift=(game.phase==='transit'?Math.min(1,(game.transitTime-game.elapsed)/42):0)
-    const weaponY=this.H*.81-168+game.cover*12-26*kick+lift*180+(reduced?0:Math.sin(t/45)*3)
+    const weaponY=this.H*.81-184+game.cover*12-21*kick+lift*180+(reduced?0:Math.sin(t/45)*3)
     c.drawImage(barricade,0,y,W,448)
     if(game.cover>.75){
       const labelX=game.reloading?111:W/2
@@ -301,26 +300,40 @@ export class Effects {
     }
     if(game.reloading && game.cover>.45){
       const progress=game.reloadPhase
-      const slide=progress<.7?1:Math.max(0,1-(progress-.7)*5)
-      const drop=progress<.4?1:Math.max(0,1-(progress-.4)*3.3)
+      const lift=Math.min(1,progress*5)
+      const reach=Math.min(1,Math.max(0,(progress-.36)/.39))
+      const pull=Math.min(1,Math.max(0,(progress-.79)*5))
+      const rack=Math.sin(Math.PI*pull)
+      const rightX=W*.45+11*rack
+      const rightY=this.H*.813-243+4*rack
+      const sw=hands.naturalWidth/2,sh=hands.naturalHeight/2
       c.save()
-      c.translate(W*.665,this.H*.65)
-      c.rotate(.10+Math.sin(progress*Math.PI)*.21)
-      c.scale(2.21,2.21)
-      c.translate(-82,-57)
-      c.drawImage(loading.grip,0,0)
-      c.drawImage(loading.slide,Math.round(slide*11),0)
-      if(progress<.54)c.drawImage(loading.mag,progress*41,progress*180)
-      c.translate(-drop*53,drop*14-8)
-      c.drawImage(loading.mag,0,0)
-      c.drawImage(loading.hand,0,0)
+      c.translate(rightX+83,rightY+198)
+      c.rotate(.19-.12*reach)
+      if(progress<.48){
+        const magY=progress*350
+        this.rect(-18,-28+magY,29,100,dark)
+        this.rect(-15,-26+magY,22,95,'#454e74')
+      }
+      c.drawImage(hands,0,0,sw,sh,-83,-198,282,282)
+      c.restore()
+      c.save()
+      c.translate(133+222*reach-56*pull,this.H*.81-200+165*(1-lift)+23*reach+186*pull)
+      c.rotate(.28-.33*reach)
+      // Occlude the protruding magazine as the hand seats it in the grip.
+      c.beginPath()
+      c.rect(-170,Math.max(0,reach-.86)*780,310,320)
+      c.clip()
+      c.drawImage(magazine,-139,0,255,255)
       c.restore()
     }else{
       c.save()
-      c.translate(x+100,weaponY+100)
-      c.rotate(kick*.19+game.cover*.18)
-      const slide=age<3?2:age<8?1:!game.ammo[0]&&game.gun===0?2:0
-      c.drawImage(weapons[age<10?this.firedGun:game.gun][slide],-100,-100,202,200)
+      c.translate(x+142,weaponY+150)
+      c.rotate(.05+kick*.145+game.cover*.15)
+      const gun=age<10?this.firedGun:game.gun
+      const size=gun===0?222:243
+      const sw=hands.naturalWidth/2,sh=hands.naturalHeight/2
+      c.drawImage(hands,(gun%2)*sw,Math.floor(gun/2)*sh,sw,sh,-142,-150,size,size)
       c.restore()
     }
     if(age>=1&&age<38 && this.firedGun!==3){

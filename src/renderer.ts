@@ -41,7 +41,10 @@ class SpriteBatch {
     const frames=attribute('frameData','vec4')
     const effects=attribute('spriteFx','vec4')
     const u=mix(uv().x,float(1).sub(uv().x),step(frames.y,0))
-    const sample=texture(this.sheet,vec2(frames.x.add(u),float(7).sub(frames.z).add(uv().y)).div(8))
+    const standard=vec2(frames.x.add(u).div(8),float(11).sub(frames.z).add(uv().y).div(12))
+    const bossUV=vec2(fract(frames.x.div(4)).add(u.div(4)),float(1).sub(floor(frames.x.div(4))).add(uv().y).div(6))
+    const isBoss=step(4.5,frames.z).sub(step(5.5,frames.z))
+    const sample=texture(this.sheet,mix(standard,bossUV,isBoss))
     const depth=positionView.z.negate()
     const strength=floor(clamp(effects.z.sub(depth.mul(.018)).add(flash),.35,1.3).mul(32)).div(32)
     const lit=sample.rgb.mul(strength)
@@ -70,13 +73,15 @@ class SpriteBatch {
     this.mesh.count=0
     const side=game.node%2?1:-1
     for(const s of [-1,1]){
-      this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
+      if(game.node<6)this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
       this.draw(s*3.23,1.85,9.34,.72,.72,1,7)
       this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
       if(game.node>=6)this.draw(3.88*s,3.98,12.11,2.14,3.8,0,7)
     }
-    this.draw(side*1.61,game.node<6?6.61:4.7,13.07,2.15,game.node<6?2.57:3.39,0,7)
-    this.draw(0,1.65,9.62,7.88,1.1,2,7)
+    if(game.node<6){
+      this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
+      this.draw(0,1.65,9.62,7.88,1.1,2,7)
+    }
     for(const e of game.enemies){
       if(e.delay>0 || e.stateTime<=0)continue
       const k=e.scale
