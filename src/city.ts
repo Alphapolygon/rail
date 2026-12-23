@@ -39,6 +39,7 @@ export function city(node:number){
     const h=7+random()*8+Math.abs(x)*.24
     box(n%3===0?'tower':'office',x,0,d,3+random()*1.8,h,3,1.08,1,2)
     box('metal',x,h,d+.25,2.4,.48,1,.85)
+    box('snow',x,h,d-.05,4,.09,3)
     if(n%2===0){
       box('black',x,h,d+.8,.08,2,1)
       front('pink',x,h+1.9,d+.5,.11,.14)
@@ -48,7 +49,7 @@ export function city(node:number){
     const x=(5+random())*s
     const h=6.9+random()*5
     box('brick',x,0,13,3.8,h,3,.94,4,h)
-    box('metal',x,h,12.85,4,.24,2.8)
+    box('ice',x,h,12.85,4,.24,2.8)
     for(let i=0;i<3;i++){
       front('window',x,i*3+.4,12.98,3.5,2.38,.93)
       box('metal',x,i*3+2.76,12.67,3.65,.16,.51)
@@ -64,7 +65,7 @@ export function city(node:number){
   // Raised service bay and its shop doors.
   top('floor',0,0,-8,12,16.1,1.18)
   box('concrete',0,0,7.85,11,.64,9,.93,10,1,.55)
-  box('metal',0,.56,7.82,11,.1,.1,1.27,10)
+  box('snow',0,.56,7.82,11,.1,.1,1.27,10)
   for(const x of [-3.1,-.62,1.86])front('caution',x,.13,7.83,1.24,.36,.95,2)
   box(area===1?'steel':'brick',0,.64,11.85,11,3.25,2.2,1,10,3.25)
   for(let i=-1;i<=1;i++){
@@ -96,7 +97,7 @@ export function city(node:number){
       box('metal',x,6.14,12.13,2.41,.2,.26,1)
       front(other,x,6.17,12.11,1.94,.035)
     }
-    box('metal',0,6.52,12.18,8.2,.15,1,1.05,8)
+    box('snow',0,6.52,12.18,8.2,.15,1,1.05,8)
     box('vent',side*2.1,6.67,12.71,1.8,.72,1.22)
     front('blue',side*2.1,7.17,12.7,.3,.06)
   }else{
@@ -115,12 +116,14 @@ export function city(node:number){
     front('led',s*(signWidth/2+.24),2.79,9.78,.37,1.08,1,1,3)
     front(neon,s*(signWidth/2+.53),2.78,9.8,.04,1.11)
     box('metal',s*3.46,.63,9.84,.18,2.14,.32)
-    front(neon,s*3.46,.77,9.82,.05,1.83)
+    front('candy',s*3.46,.71,9.82,.175,1.94,1,1,6)
   }
   for(const y of [2.67,3.96]){
     box('metal',0,y,9.69,7.97,.085,.72)
     front(neon,0,y+.015,9.68,7.86,.035)
   }
+  front('snow',0,3.968,9.66,7.99,.095,1,9)
+  front('fir',0,2.61,9.71,7.86,.12,1,14)
 
   // Alley sides converge in perspective. A different side opens on each stop.
   for(const s of [-1,1]){
@@ -142,13 +145,14 @@ export function city(node:number){
     front(s===side?'ad':'poster',s*3.91,.84,7.95,1.36,1.95)
     // Reflected strip lights, curb, stacked freight and a fire-escape ladder.
     top('stripe',s*1.72,.004,-3,.072,10.55,1.1,1,12)
-    box('concrete',s*2.72,0,-5,1,.18,12.86,1)
+    box('snow',s*2.72,0,-5,1,.18,12.86,1)
     for(let i=0;i<5;i++)box('metal',s*2.19,0,i*1.55,.1,.15,1.5)
     for(let i=0;i<(node%3)+1;i++){
       const y=.18+i*.81
-      box('crate',s*2.52,y,5.76+.06*i,.79,.81,.8,1.13)
+      box((['gift','bow','sleigh'] as const)[(i+(s>0?0:1))%3],s*2.29,y,5.57+.06*i,.79,.81,.8,1.13)
+      box('snow',s*2.29,y+.79,5.56+.06*i,.81,.045,.8,1)
     }
-    box('crate',s*2.98,.18,6.58,.89,.92,.89,1.21)
+    box('gift',s*2.98,.18,6.58,.89,.92,.89,1.21)
     box('metal',s*2.6,0,6.88,.08,3.62,.1)
     box('metal',s*3.09,0,6.88,.08,3.62,.1)
     for(let i=0;i<9;i++)box('metal',s*2.84,.42*i+.16,6.87,.52,.044,.08)
@@ -163,7 +167,12 @@ export function city(node:number){
       front('black',x+.25,y,10.26+i*.46,.5,.028)
       positions[base+4]+=delta
       positions[base+7]+=delta
-      if(i===2 && j%4===0)front('gold',x,y-.09,10.26+i*.46,.076,.09)
+      if(i===2){
+        const bulb=(['gold','pink','green','blue','red','purple'] as const)[(j+12+node)%6]
+        front('black',x,y-.12,10.24+i*.46,.062,.14)
+        front(bulb,x,y-.26,10.21+i*.46,.105,.17)
+        front('white',x-.025,y-.18,10.19+i*.46,.031,.062)
+      }
     }
   }
   const geo=new T.BufferGeometry()

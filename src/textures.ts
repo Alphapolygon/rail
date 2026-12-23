@@ -9,6 +9,10 @@ export const tiles={
   window:[0,64,128,128],office:[128,64,128,128],door:[256,64,128,128],roof:[384,64,128,128],
   led:[512,64,64,64],panel:[576,64,64,64],tower:[640,0,128,256],
   hotel:[768,0,64,256],arrow:[832,0,64,128],ad:[896,0,128,192],
+  snow:[0,192,64,64],ice:[64,192,64,64],candy:[128,192,64,64],
+  gift:[192,192,64,64],fir:[256,192,64,64],green:[320,192,32,32],
+  bow:[352,192,64,64],frost:[416,192,64,64],red:[480,192,32,32],
+  purple:[512,192,32,32],white:[544,192,32,32],sleigh:[576,192,64,64],
   city:[0,256,1024,512],
   sign:[0,768,512,80],marquee:[0,848,512,32], shop:[512,768,256,80], floor:[768,768,256,256],
   notice:[512,848,128,128],big:[0,880,512,144],poster:[640,848,128,176]
@@ -90,6 +94,84 @@ export function bake(level:Encounter,node:number){
     for(let i=0;i<=l;i++)rect(f,x+Math.round((X-x)*i/l),y+Math.round((Y-y)*i/l),size,size)
   }
   fill('black','#0b0b21');fill('blue',ice);fill('gold',gold);fill('pink',pink)
+  fill('red','#fa2226');fill('green','#33ff88');fill('purple','#b578ff');fill('white','#fffadc')
+  paint('snow',()=>{
+    rect('#e4eeff',0,0,64,64)
+    for(let i=0;i<130;i++){
+      const x=rand(64),y=rand(64)
+      rect(pick(['#c4ddff','#b3c9f5','#ffffff']),x,y,1+rand(4),1)
+    }
+    for(let j=0;j<64;j++){
+      const edge=44+Math.round(Math.sin(.3*j)*4+Math.cos(.6*j)*3)+rand(5)
+      rect('#aec7f7',j,edge,1,16);rect('#6680b5',j,edge+8,1,22)
+    }
+  })
+  paint('ice',()=>{
+    rect('#425f9f',0,0,64,64)
+    for(let i=0;i<150;i++){
+      const x=rand(64),y=rand(64)
+      rect(pick(['#8ba8da','#bacbf2','#e1eaff','#f0f9ff']),x,y,1+rand(12),1)
+    }
+    for(let j=0;j<64;j++){
+      const top=25+Math.round(Math.sin(.42*j)*4+Math.cos(.86*j)*2)+rand(7)
+      rect('#e0f1ff',j,0,1,top)
+      rect('#a9c5ff',j,top-5,1,5)
+      rect('#fff',j,top-9,1,3)
+      if(rand(9)===2)rect('#b3eafe',j,top,1,rand(26))
+    }
+  })
+  paint('candy',()=>{
+    for(let i=0;i<64;i++){
+      rect('#f0e2d9',0,i,64,1)
+      for(let j=-1;j<3;j++){
+        rect('#d01834',j*32+i%32,i,15,1);rect('#ff5347',j*32+i%32,i,3,1)
+      }
+    }
+    rect('#34153966',0,55,64,9);rect('#ffefa999',0,0,64,5)
+  })
+  for(const [id,paper,shine,ribbon,shade] of [
+    ['gift','#af1431','#f34132','#ffce46','#7b0d1d'],
+    ['bow','#087d62','#14c47c','#ff4932','#0f2840'],
+    ['sleigh','#362b9b','#675acc','#ffca45','#181244']
+  ] as const){
+    paint(id,()=>{
+      bevel(0,0,64,64,paper,shine,shade)
+      for(let i=0;i<34;i++){
+        const x=rand(57)+3,y=rand(57)+3
+        rect(shine,x-1,y,3,1);rect(shine,x,y-1,1,3)
+      }
+      rect(shade,0,13,64,4)
+      bevel(0,0,64,14,shine,'#ffb39e',shade)
+      for(const x of [25,28]){
+        rect(x===25?shade:ribbon,x,0,10,64)
+        rect(x===25?shade:ribbon,0,x,64,10)
+      }
+      rect(snow,29,0,2,64);rect(snow,0,29,64,2)
+    })
+  }
+  paint('fir',()=>{
+    rect('#0f2136',0,0,64,64)
+    for(let j=0;j<130;j++){
+      const x=rand(64),y=rand(64)
+      line(pick(['#116155','#12725d','#04413c','#20a66b']),x,y,x+rand(11)-5,y+rand(11),2)
+    }
+    for(let j=0;j<7;j++){
+      const x=rand(59),y=rand(59)
+      rect(pick([gold,pink,ice]),x,y,4,4);rect(snow,x,y,2,2)
+    }
+  })
+  paint('frost',()=>{
+    bevel(0,0,64,64,'#3f547e','#a6bdea','#1e213d')
+    for(let i=0;i<16;i++){
+      const x=rand(64)
+      line('#83affc66',x,0,x-rand(15),64,rand(4))
+    }
+    for(let j=0;j<64;j++){
+      const height=rand(18)+4
+      rect('#cce8ff',j,0,1,height);rect('#80acfb',j,height,1,5)
+    }
+    noise()
+  })
   paint('brick',()=>{
     rect('#19152b',0,0,64,64)
     const tones=[['#623844','#553042','#5c354b','#50304b'],['#645259','#513f4c','#795147'],['#344567','#413851','#433655']][area]
@@ -216,7 +298,7 @@ export function bake(level:Encounter,node:number){
     bevel(0,0,w,h,black,'#785882')
     rect(neon+'55',3,4,w-6,h-8)
     for(const x of [3,w-6])glow(x,4,2,h-8,neon)
-    const word=['HOTEL','BEER','ROOF'][area]
+    const word=['HOTEL','TOYS','ROOF'][area]
     for(let i=0;i<word.length;i++)print(c,word[i],15,11+i*(234/word.length),34,199/word.length,snow)
   })
   paint('arrow',(w,h)=>{
@@ -229,17 +311,17 @@ export function bake(level:Encounter,node:number){
   paint('ad',(w,h)=>{
     bevel(0,0,w,h,'#20162e','#737495')
     rect('#9e2840',7,6,114,178)
-    print(c,'BIG',13,14,102,36,snow)
-    print(c,'GUNS',13,55,102,30,gold)
-    print(c,'TINY',13,96,102,32,snow)
-    print(c,'PRICES',13,138,102,32,gold)
+    print(c,'BAD',13,14,102,36,snow)
+    print(c,'ELF',13,55,102,30,gold)
+    print(c,'GOOD',13,96,102,32,snow)
+    print(c,'NOG',13,138,102,32,gold)
   })
 
   paint('city',(w,h)=>{
     const g=c.createLinearGradient(0,0,0,360)
     g.addColorStop(0,'#090927')
-    g.addColorStop(.42,['#482465','#232765','#142455'][area])
-    g.addColorStop(.76,['#ff5846','#ea3d5d','#ab579d'][area])
+    g.addColorStop(.42,['#34266e','#162860','#103455'][area])
+    g.addColorStop(.76,['#f45453','#ad3894','#29bbaa'][area])
     g.addColorStop(1,'#ffb448')
     c.fillStyle=g;c.fillRect(0,0,w,h)
     for(let i=0;i<760;i++){
@@ -285,12 +367,12 @@ export function bake(level:Encounter,node:number){
   paint('shop',(w,h)=>{
     rect('#100f2c',0,0,w,h)
     glow(0,0,w,5,accent);glow(0,h-5,w,5,accent)
-    print(c,['VIDEO','24 HRS','VACANCY'][area],10,17,w-20,46,accent)
+    print(c,['XMAS','NOG','NOEL'][area],10,17,w-20,46,accent)
   })
   paint('notice',(w,h)=>{
     rect(black,0,0,w,h)
     rect('#e94923',5,5,w-10,52);print(c,'DANGER',8,14,w-16,34,snow)
-    print(c,'LIVE',20,66,88,21,'#eee4c6');print(c,'AMMO',16,94,96,21,'#eee4c6')
+    print(c,'LIVE',20,66,88,21,'#eee4c6');print(c,'ELVES',16,94,96,21,'#eee4c6')
   })
   paint('big',(w,h)=>{
     rect(black,0,0,w,h)
@@ -302,11 +384,11 @@ export function bake(level:Encounter,node:number){
     rect('#1a4477',4,4,w-8,h-8);print(c,'NOW',16,14,96,26,ice)
     print(c,'HIRING',10,49,108,25,snow)
     print(c,'EVIL',14,99,100,24,gold)
-    print(c,'GOONS',9,134,110,24,gold)
+    print(c,'ELVES',9,134,110,24,gold)
   })
   // Broken strips of reflected signage across the wet pavement.
   paint('floor',(w,h)=>{
-    rect('#222641',0,0,w,h)
+    rect('#263254',0,0,w,h)
     for(let i=0;i<8200;i++){
       const x=rand(w), y=rand(h)
       const strength=Math.abs((x<120?44:209)-x)
@@ -316,6 +398,19 @@ export function bake(level:Encounter,node:number){
     for(let i=0;i<5;i++){
       const x=32+i*43
       for(let j=0;j<170;j++)rect('#b2a7af4d',x+rand(22),190+rand(17),3,1)
+    }
+    // Thin snow banks and dirty parallel tyre tracks.
+    for(let i=0;i<256;i++){
+      for(const side of [-1,1]){
+        const n=rand(9)+Math.round(Math.sin(i*.32)*3)
+        const width=93+n
+        const left=side<0?0:256-width
+        rect('#8293bd',left,i,width,1)
+        rect('#bed6eb',side<0?left:left+8,i,width-8,1)
+        for(let j=0;j<9;j++)rect(pick(['#6e83b6','#ddeefe','#afbfdb']),left+rand(width),i,rand(5)+1,1)
+        if(rand(3)>0)rect('#141c3799',128+side*35,i,6,1)
+        if(rand(3)>0)rect('#7b95c566',128+side*27+rand(10),i,4,1)
+      }
     }
   })
   const raw=c.getImageData(0,0,atlasWidth,atlasWidth).data

@@ -4,7 +4,7 @@ export const guns = ['PISTOL', 'SMG', 'SHOTGUN', 'LAUNCHER']
 export const capacities = [9,30,6,3]
 export const hp: Record<Kind,number> = {trooper:1, marksman:1, heavy:3, grenadier:2, shield:2, boss:25}
 export const points: Record<Kind,number> = {trooper:500, marksman:800, heavy:1500, grenadier:1000, shield:1000, boss:10000}
-export const district = ['Cinema Strip','Service Alley','Skyline Plaza']
+export const district = ['Tinsel Town','The Workshop','Sleighport Roof']
 
 // Each row runs left to right. The back two ranks stand on raised decks.
 // Positions are in metres, with positive d pointing into the scene.
@@ -51,8 +51,8 @@ export interface Encounter {
 
 export const stage:Encounter[] = [
   {
-    sign:'CINEMA', joke:'DIE HARDER? NO. DIE TIRED.',
-    arrival:"I came for the matinee.", clear:"And THAT was just the trailers.",
+    sign:'CINEMA', joke:'NOW PLAYING: JINGLE HELL',
+    arrival:"Krampus stole my damn sleigh.", clear:"So much for a silent night.",
     props:[drum(1),water(-1)], drop:1,
     waves:[
       [['trooper',0],['trooper',5,.22],['trooper',7,.5]],
@@ -60,8 +60,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'GUT BUSTER', joke:'BURGERS SO BIG YOU NEED A LICENSE',
-    arrival:"Smells like grease and bad decisions.", clear:"Put it on my cholesterol.",
+    sign:'NOG STOP', joke:'EGGNOG: NOW WITH 2 PERCENT EGG',
+    arrival:"I see you when you're drinking.", clear:"Put it on my tab. Under Claus.",
     props:[ceiling(-1),drum(-1),glass(1)], drop:2,
     waves:[
       [['trooper',3],['trooper',1,.18],['marksman',8,.55]],
@@ -69,8 +69,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'ARCADE', joke:'GAME OVER? TRY GETTING A JOB.',
-    arrival:"Somebody owes me a quarter.", clear:"New high score in property damage.",
+    sign:'ELF MALL', joke:'BUY ONE. REGRET BOTH.',
+    arrival:"Mall Santa? That hack owes me money.", clear:"Ho. Ho. Holy property damage.",
     props:[breach(1),drum(-1),water(1)], drop:2,
     waves:[
       [['shield',1],['trooper',5,.12],['trooper',6,.3]],
@@ -79,8 +79,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'LAUNDROMAT', joke:'WITNESS PROTECTION FOR YOUR SHORTS',
-    arrival:"Time to separate the reds from the blues.", clear:"Should've read the care label.",
+    sign:'TOY WORKS', joke:'SOME DISASSEMBLY REQUIRED',
+    arrival:"I said make toys. Who gave 'em guns?", clear:"Next year I outsource.",
     props:[ceiling(1),glass(-1),water(-1)], drop:1,
     waves:[
       [['grenadier',7],['trooper',5,.1],['marksman',6,.48],['shield',0,.7]],
@@ -88,8 +88,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'NUKE GYM', joke:'SKIP LEG DAY. GROW TWO MORE.',
-    arrival:"These guys lift. I drop.", clear:"Good hustle. Terrible spotter.",
+    sign:'ELF GYM', joke:'NEVER SKIP SLEIGH DAY',
+    arrival:"All those reps. Still on the low shelf.", clear:"That's a wrap. Gift wrap.",
     props:[breach(-1),drum(1),ceiling(1)], drop:3,
     waves:[
       [['heavy',5],['marksman',7,.24],['shield',0,.34],['grenadier',6,.75]],
@@ -98,8 +98,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'DR. CHOP', joke:'SECOND OPINIONS HALF OFF',
-    arrival:"My insurance covers explosions, right?", clear:"Now taking walk-ins. Anybody?",
+    sign:'COAL CO.', joke:'THE OFFICIAL FUEL OF BAD KIDS',
+    arrival:"This place runs on naughty kids.", clear:"Time to go up the chimney.",
     props:[glass(1),water(1),drum(-1)], drop:2,
     waves:[
       [['marksman',6],['marksman',8,.44],['heavy',1,.48],['trooper',3,.55]],
@@ -108,8 +108,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'SKY BAR', joke:'CHEAP SHOTS. EXPENSIVE WINDOWS.',
-    arrival:"Bartender! Make it a double.", clear:"Keep the change. Buy a new roof.",
+    sign:'ICE BAR', joke:'HAPPY HOUR. ANGRY ELVES.',
+    arrival:"Make mine a double. Candy cane twist.", clear:"I said on the rocks.",
     props:[glass(-1),glass(1),ceiling(-1),drum(1)], drop:1,
     waves:[
       [['marksman',8],['shield',0,.08],['grenadier',6,.25],['trooper',4,.45]],
@@ -118,8 +118,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'HOTEL EGO', joke:'NO VACANCY. I BOOKED THE WHOLE PLACE.',
-    arrival:"Send up some room service.", clear:"I said EXTRA towels.",
+    sign:'RUDOLPH', joke:'PARKING: EIGHT BUCKS',
+    arrival:"I can smell reindeer from here.", clear:"Nine reindeer. Eight parking spots.",
     props:[breach(1),drum(-1),drum(1),water(-1)], drop:3,
     waves:[
       [['grenadier',7],['heavy',3,.1],['marksman',6,.26],['shield',2,.33]],
@@ -128,8 +128,8 @@ export const stage:Encounter[] = [
     ]
   },
   {
-    sign:'THE WARDEN', joke:'PLEASE SILENCE YOUR WEAPONS',
-    arrival:"Cute shoulder pads. Play much football?", clear:"Roll credits. And get my agent.",
+    sign:'KRAMPUS', joke:'SLEIGH THEFT IS A FELONY',
+    arrival:"Nice horns. Where's my ride?", clear:"Sleigh recovered. Pants still missing.",
     props:[drum(-1),drum(1)], drop:3,
     waves:[[['boss',4]]]
   }

@@ -1,16 +1,16 @@
 export const lines = {
-  head: ["There goes the think tank.", "Haircut's free. Tip's mandatory.", "Right between the bad ideas.", "Nice helmet. Keep the receipt."],
-  combo: ["Line up, fellas. Plenty of me to go around.", "Anybody here on the dental plan?", "Is this a raid or a group discount?"],
-  counter: ["Red means dead, sweetheart.", "Smile for the muzzle flash.", "Nice scope. Shame about the aim."],
-  drum: ["Who parks gasoline in a gunfight?", "I love a good cookout.", "That's one way to clear a room."],
-  hydrant: ["Great. Now it smells like wet goon.", "Free showers, you filthy animals."],
-  lamp: ["Lights out, meatheads.", "Finally, a sign from above."],
-  wall: ["I do open floor plans.", "There. Now it's a drive-through."],
-  glass: ["I don't do windows. I UNDO windows."],
-  grenade: ["Return to sender. In pieces.", "Get your own damn fireworks."],
-  empty: ["My gun's on a union break.", "Nine shots. Ten idiots. Typical."],
-  hit: ["Hey! That's my good spleen!", "Great. Now I gotta dry-clean the armor.", "You're paying for that."],
+  head: ["I got your stocking stuffer right here.", "That hat was one size fits nobody.", "Right in the jingle bells.", "You're off the nice list."],
+  combo: ["Line up, fellas. Plenty of me to go around.", "This year I'm giving out receipts.", "Five down. Still cheaper than bonuses."],
+  counter: ["Red nose? Wrong reindeer.", "Smile for the muzzle flash.", "Nice scope. Shame about the aim."],
+  drum: ["Chestnuts roasting. Check.", "Now THAT'S a Yule log.", "Easy on the brandy, Mrs. Claus."],
+  hydrant: ["Look, kids! Instant ice rink!", "Great. Now it smells like wet elf."],
+  lamp: ["Lights out, tinsel breath.", "Deck the halls. Duck the lights."],
+  wall: ["I make my own chimneys.", "There. Now it's a drive-through."],
+  glass: ["Did I mention I don't do windows?", "Sorry. Thought it was a snow globe."],
+  grenade: ["Return to sender. In pieces.", "Keep your balls off my tree."],
+  empty: ["Nine shots. Ten elves. Typical.", "Hang on. Stuffing my stocking."],
+  hit: ["Hey! That's my good spleen!", "Now I gotta explain this to the wife.", "You just lost your dental plan."],
   launcher: ["Oh, I am absolutely keeping this."],
-  boss: ["Should've gone with the extended warranty.", "You gonna flex that other one?"]
+  boss: ["Should've asked for a warranty.", "You gonna flex that other one?"]
 }
 export type Quip = keyof typeof lines

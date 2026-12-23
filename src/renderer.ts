@@ -68,6 +68,15 @@ class SpriteBatch {
   }
   sync(game:Game,cam:T.Camera){
     this.mesh.count=0
+    const side=game.node%2?1:-1
+    for(const s of [-1,1]){
+      this.draw(s*2.33,.16,5.45,1.58,2.4,0,7)
+      this.draw(s*3.23,1.85,9.34,.72,.72,1,7)
+      this.draw(s*2.15,0,4.35,2.1,1.2,3,7)
+      if(game.node>=6)this.draw(3.88*s,3.98,12.11,2.14,3.8,0,7)
+    }
+    this.draw(side*1.61,game.node<6?6.61:4.7,13.07,2.15,game.node<6?2.57:3.39,0,7)
+    this.draw(0,1.65,9.62,7.88,1.1,2,7)
     for(const e of game.enemies){
       if(e.delay>0 || e.stateTime<=0)continue
       const k=e.scale

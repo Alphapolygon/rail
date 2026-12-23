@@ -26,13 +26,13 @@ export function settings(close:()=>void,refresh:()=>void){
 }
 export function help(close:()=>void){
   const items=[
-    ['target','SHOOT FIRST','Tap or left-click enemies. Aim for heads to deal double damage. Chain kills without missing for up to 5× points.'],
+    ['target','SHOOT FIRST','Tap or left-click dark elves. Aim for heads to deal double damage. Chain kills without missing for up to 5× points.'],
     ['down','DUCK TO RELOAD','Hold the bottom pedal, Space or right-click. Your pistol refills in cover. Release to fire again.'],
     ['bolt','RED SIGHT = DANGER','Drop the shooter or duck before the ring runs out. Shoot grenades in midair. Break glass to hit snipers.'],
     ['shield','HIT THEM WHERE IT HURTS','Aim above shields. Shoot drums and hanging lights. Grab weapon drops, then switch in cover with the badge, wheel or keys 1–4.']
   ]
   panel('HOW TO PLAY',items.map(([ico,title,text])=>'<div class="hint '+(ico==='bolt'?'danger':'')+'">'+icon(ico)+'<p><strong>'+title+'</strong>'+text+'</p></div>').join('')+
-    '<p>Three lives. Nine stops. Clear each stop for another 15 seconds. The clock keeps running in cover.</p><button class="primary" id="done">GOT IT</button>',close)
+    '<p>Krampus stole your sleigh. Fight through nine stops to get it back. Each clear adds 15 seconds. The clock runs in cover.</p><button class="primary" id="done">GOT IT</button>',close)
   el('done').onclick=close
 }
 export function pauseMenu(resume:()=>void,quit:()=>void,refresh:()=>void){
@@ -49,7 +49,7 @@ export function pauseMenu(resume:()=>void,quit:()=>void,refresh:()=>void){
 }
 export function result(game:Game,best:boolean,retry:()=>void,home:()=>void,scores:()=>void,submit?:()=>void){
   const win=game.phase==='victory'
-  const line=win?'“Roll credits. And get my agent.”':game.remaining<=0?'“Tell my watch it’s fired.”':'“Tell my stunt double he’s fired.”'
+  const line=win?'“Tell the kids I got stuck in traffic.”':game.remaining<=0?'“Christmas is postponed. Again.”':'“Get the mall Santa. He’s on.”'
   const bonus=win?'<p class="bonus">Includes '+(game.lives*5000+Math.floor(game.remaining/120-15)*100).toLocaleString('en-US')+' for time and lives left.</p>':''
   panel(win?'STAGE CLEAR':'GAME OVER',`
     <div class="total"><small>${best?'NEW PERSONAL BEST':'FINAL SCORE'}</small><strong>${format(game.score)}</strong></div>

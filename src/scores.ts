@@ -146,7 +146,7 @@ export class Scores {
   }
   board(close:()=>void,verified?:number){
     const signal=panel('HIGH SCORES',`
-      <div class="row tabs"><button id="world">WORLD</button><button id="country">COUNTRY</button><button id="device">DEVICE</button></div>
+      <div class="row tabs"><button id="rank-world">WORLD</button><button id="rank-country">COUNTRY</button><button id="rank-device">DEVICE</button></div>
       <div class="row filters"><button id="period"></button><button id="metric"></button></div>
       <div id="ranking">
         <div class="record labels"><span>#</span><span>NAME</span><span>STOPS</span><span>KILLS</span><span>SCORE</span></div>
@@ -177,7 +177,7 @@ export class Scores {
       const id=++seq
       page=0;result=blank()
       const {scope,weekly,metric}=this
-      for(const key of ['device','world','country'])el(key).setAttribute('aria-pressed',String(scope===key))
+      for(const key of ['device','world','country'])el('rank-'+key).setAttribute('aria-pressed',String(scope===key))
       el('period').textContent=weekly?'THIS WEEK ↻':'ALL TIME ↻'
       el('metric').textContent=metric==='score'?'BY SCORE ↻':'BY KILLS ↻'
       render()
@@ -217,9 +217,10 @@ export class Scores {
     prev.onclick=()=>{page--;render()}
     next.onclick=()=>{page++;render()}
     el('back').onclick=close
-    for(const key of ['world','country','device'] as const)el(key).onclick=()=>{this.scope=key;void load()}
+    for(const key of ['world','country','device'] as const)el('rank-'+key).onclick=()=>{this.scope=key;void load()}
     el('period').onclick=()=>{this.weekly=!this.weekly;void load()}
     el('metric').onclick=()=>{this.metric=this.metric==='score'?'kills':'score';void load()}
     void load()
   }
 }
+

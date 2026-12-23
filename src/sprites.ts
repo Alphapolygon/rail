@@ -1,4 +1,5 @@
 import type { Kind, PropKind } from './stage'
+import { randomSequence } from './textures'
 export const roles:Kind[]=['trooper','marksman','heavy','shield','grenadier','boss']
 export const props:PropKind[]=['drum','hydrant','glass','wall','lamp']
 
@@ -69,11 +70,16 @@ function soldier(c:CanvasRenderingContext2D,p:Pen,role:number,frame:number){
     poly(ink,-2,32+dy,8,31+dy,knee+5,ky-4,foot+5,bootY-5,foot+8,bootY-3,foot+8,bootY+1,foot-5,bootY+1,foot-5,bootY-7,knee-6,ky+2,-2,39+dy)
     poly(steel,0,35+dy,7,34+dy,knee+4,ky-1,knee-3,ky+3)
     poly(black,0,36+dy,4,36+dy,knee+1,ky+2,knee-5,ky+2)
+    if(role!==5){
+      for(let j=0;j<3;j++)r(j%2?'#fff5ce':mid,knee-3,ky-7+j*2,6,2)
+    }
     bevel(knee-4,ky-2,8,7,shade,base)
     r(mid,knee-2,ky,5,2)
     bevel(foot-4,bootY-9,8,8,black,steel)
     r(silver,foot+2,bootY-3,4,1)
-    r(mid,foot-2,bootY-7,5,1)
+    r('#e5b340',foot-2,bootY-7,5,2)
+    poly(ink,foot+3,bootY-2,foot+10,bootY-5,foot+8,bootY+1,foot+3,bootY+1)
+    r('#ffc844',foot+8,bootY-6,2,2)
     c.restore()
   }
   c.save()
@@ -88,7 +94,7 @@ function soldier(c:CanvasRenderingContext2D,p:Pen,role:number,frame:number){
   r(ink,31,17,2,9)
   for(let i=0;i<3;i++)r(steel,26,26+i*2,12,1)
   bevel(22,33,20,4,black,steel)
-  bevel(30,33,5,4,silver,'#ffffff')
+  bevel(30,33,5,4,'#ffb12b','#fff5a2')
   for(const x of [22,26,36,40])bevel(x,31,3,6,shade,mid)
   // Hard plates catch the cool billboard light on their top edges.
   for(const sign of [-1,1]){
@@ -98,6 +104,7 @@ function soldier(c:CanvasRenderingContext2D,p:Pen,role:number,frame:number){
     poly(mid,9,16,14,14,18,15,10+w,20,9+w,24,12,25)
     poly(base,10,16,16,15,9+w,20,12,20)
     r(hi,12,15,5,1);r(hi,11,16,1,3)
+    r('#d4edff',12,21,w-3,2)
     r(shade,12,22,w-3,2)
     if(heavy){
       r(ink,14,17,2,4);r(ink,17,18,2,4)
@@ -106,28 +113,51 @@ function soldier(c:CanvasRenderingContext2D,p:Pen,role:number,frame:number){
     if(role===4)r('#ff2525',12,24,6,3)
     c.restore()
   }
-  // Helmet crest, inset visor, jaw and comms.
+  // Coal elves wear their department colours and a brass bell. Krampus
+  // keeps the same animation pivots but has a pair of curved ivory horns.
   c.save()
   if(stagger)c.translate(-3,-1)
   if(running)c.translate(1,1)
-  poly(ink,24,13,24,6,28,2,37,2,41,6,41,13,37,18,28,18)
-  poly(mid,25,10,25,6,29,3,36,3,40,7,40,10)
-  poly(base,25,8,28,4,36,4,39,7,30,6)
-  r(hi,28,4,7,1);r(hi,26,6,2,2)
-  r(shade,29,7,11,2)
-  r(ink,26,9,15,5)
-  const eye=frame===3?'#ff1615':visor
-  r(eye,28,10,12,2);r('#fffcd1',29,10,7,1)
-  if(role===1){r('#fff9ce',37,9,3,4);r('#ff3d26',38,10,2,2)}
-  poly(steel,28,13,34,14,39,13,37,16,31,17)
-  r(black,32,14,5,2)
-  bevel(24,9,3,6,shade,base)
-  if(role===4) r('#ff2424',25,6,15,2)
-  if(role===5){
-    poly(hi,24,3,29,6,29,8,24,7)
-    poly(hi,41,3,40,7,36,8,36,6)
-    r('#fff',32,3,2,5)
-    r('#ff552d',30,14,1,2);r('#ff552d',38,14,1,2)
+  const boss=role===5
+  const skin=boss?'#803141':'#735293'
+  const skinLight=boss?'#e3523b':'#c795d3'
+  for(const sign of [-1,1]){
+    c.save();c.translate(32,0);c.scale(sign,1)
+    poly(ink,6,9,20,5,14,14,7,17)
+    poly(skinLight,7,10,18,7,12,13,6,15)
+    poly(skin,8,11,15,9,10,14,7,15)
+    r('#ffcb3d',11,13,2,3)
+    if(boss){
+      poly(ink,5,10,14,9,17,5,15,0,20,3,21,9,17,13,7,14)
+      poly('#ffdf9a',7,11,15,9,18,5,17,1,20,5,19,10,15,12,8,13)
+      r('#af603f',13,10,2,3)
+    }
+    c.restore()
+  }
+  poly(ink,22,6,27,3,39,3,43,9,42,15,37,20,28,20,23,15)
+  poly(skin,24,7,40,7,41,14,35,19,28,18,24,14)
+  poly(skinLight,24,10,29,13,27,15,24,14)
+  poly(skinLight,40,10,36,13,38,15,41,13)
+  poly(ink,24,8,32,11,41,8,39,13,32,14,26,13)
+  const eye=frame===3||boss?'#ff240c':visor
+  poly(eye,25,9,32,12,31,13,27,12)
+  poly(eye,40,9,34,12,35,13,38,12)
+  r('#fffcd1',28,11,2,1);r('#fffcd1',36,11,2,1)
+  r(skinLight,32,13,2,1)
+  poly(ink,26,14,32,16,39,14,36,18,30,18)
+  r('#fff0c8',28,15,2,2);r('#fff0c8',36,15,2,2)
+  if(!boss){
+    poly(ink,22,9,24,5,29,0,36,0,48,5,36,5,42,9)
+    poly(mid,23,8,26,4,30,1,36,1,47,5,37,4,40,7)
+    poly(base,25,6,30,1,35,1,32,6)
+    r(hi,28,3,5,1)
+    box('#ed8f18',45,4,4,4);r('#fff285',45,4,3,2)
+    r('#8c92b6',23,6,19,3);r('#fffbe5',23,6,17,2)
+    r(base,27,4,10,2)
+  }else{
+    poly('#dfcfab',23,6,25,2,30,0,32,4,37,0,40,4,42,7,34,6,32,10)
+    r('#ff5923',30,5,5,2)
+    poly('#f4e3ba',28,18,32,19,38,17,34,23,30,21)
   }
   c.restore()
   // Weapon and forearms. Frame 4 includes an actual muzzle flare.
@@ -170,8 +200,10 @@ function soldier(c:CanvasRenderingContext2D,p:Pen,role:number,frame:number){
     poly(steel,17,19,23,15,42,15,47,19,47,42,41,47,23,47,17,42)
     bevel(20,18,24,26,black,silver);box('#274364',23,20,18,5)
     r('#76cbff',24,20,16,1)
-    for(let i=0;i<4;i++)poly('#ffb220',21+5*i,39,23+5*i,35,26+5*i,35,24+5*i,39)
-    r(steel,30,27,4,7);r(steel,27,29,10,3)
+    r('#ffeed7',21,38,21,4)
+    for(let i=0;i<4;i++)poly('#ff2130',21+5*i,42,23+5*i,38,26+5*i,38,24+5*i,42)
+    r('#70d3f6',31,27,2,10);r('#70d3f6',27,31,10,2)
+    for(const x of [28,34])for(const y of [28,34])r('#70d3f6',x,y,2,2)
     c.restore()
   }
   c.restore()
@@ -236,18 +268,74 @@ function object(p:Pen,frame:number){
     }
   }
 }
+function decorations(p:Pen,frame:number){
+  const {r,box,poly}=p
+  const rng=randomSequence(34991)
+  const rand=(max:number)=>Math.floor(rng()*max)
+  const snow='#ecfbff', blue='#91bbeb', green='#0d925c', deep='#074232'
+  const colors=['#ff313c','#ffd93d','#4ceeff','#ff65d8','#9aff4a']
+  if(frame===0){
+    box('#512d28',29,46,6,17)
+    for(let i=4;i>=0;i--){
+      const y=7+i*8,w=9+i*4
+      poly(ink,32,y-1,33+w,y+19,39,y+18,33,y+21,28,y+19,31-w,y+20)
+      poly(deep,32,y-1,32+w,y+18,32-w,y+19)
+      poly(green,32,y,31+w,y+17,30,y+14,32-w,y+18)
+      for(let j=0;j<25;j++){
+        const k=rand(13)+4,x=32+Math.round((rng()-.5)*k*w/10)
+        r(j%2?'#20b66a':deep,x,y+k,2,2)
+      }
+      for(let j=-w;j<w;j++){
+        const py=y+10+Math.floor(Math.abs(j)*8/w)+rand(2)
+        r(blue,j+32,py,1,4)
+        r(snow,j+32,py,1,2+rand(2))
+      }
+      for(let j=-w+4;j<w-2;j+=6){
+        const py=y+13-Math.floor(j*.16)
+        box(colors[rand(5)],31+j,py,3,3,deep)
+        r(snow,31+j,py,1,1)
+      }
+    }
+    poly('#ffac19',32,0,35,5,41,5,36,9,38,15,32,12,26,15,28,9,23,5,29,5)
+    r('#ffffac',31,2,2,10);r('#ffffac',27,6,10,2)
+  }else if(frame===1){
+    for(let i=0;i<50;i++){
+      const x=Math.round(32+22*Math.cos(i*.126)),y=Math.round(32+22*Math.sin(i*.126))
+      r(deep,x-8,y-7,15,14)
+    }
+    for(let i=0;i<200;i++){
+      const angle=rng()*6.28,dist=rand(10)+16
+      const x=Math.round(32+dist*Math.cos(angle)),y=Math.round(32+dist*Math.sin(angle))
+      r(i%2?green:'#17cc7a',x-2,y-2,4,4)
+      if(i%11===0)r(colors[i%2],x-2,y-2,6,6)
+    }
+    poly('#ff1532',12,44,32,50,52,44,52,59,32,54,12,59)
+    box('#ffd554',28,47,8,9)
+  }else if(frame===2){
+    for(let j=0;j<64;j++){
+      const h=3+rand(4)+(rand(9)===2?rand(13):0)
+      r(blue,j,0,1,h);r(snow,j,0,1,Math.floor(h*.64))
+    }
+  }else if(frame===3){
+    for(let j=0;j<64;j++){
+      const h=Math.max(0,Math.round((rand(4)+8+4*Math.sin(j/9))*Math.sin(j/64*Math.PI)))
+      r(blue,j,64-h,1,h);r(snow,j,64-h,1,Math.floor(h*.55))
+    }
+  }
+}
 export function spriteSheet(){
   const canvas=document.createElement('canvas')
   canvas.width=1024
   canvas.height=1024
   const c=canvas.getContext('2d')!
   const p=pen(c)
-  for(let i=0;i<7;i++)for(let j=0;j<8;j++){
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
     c.save()
     c.translate(j*128,i*128)
     c.scale(2,2)
     c.beginPath();c.rect(0,0,64,64);c.clip()
-    if(i===6)object(p,j)
+    if(i===7)decorations(p,j)
+    else if(i===6)object(p,j)
     else soldier(c,p,i,j)
     c.restore()
   }

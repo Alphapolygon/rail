@@ -69,3 +69,103 @@ function service(t,now=Date.now()){
 }
 
 
+
+test('legal run yields verified score, kills, progress and independent boards',async t=>{
+  const {db,api,play}=service(t)
+  const body=payload()
+  const accepted=await play(body)
+  assert.equal(accepted.status,200)
+  const {score,kills,cleared}=Game.replay(body.inputs)!
+  assert.deepEqual(accepted.data,{score,kills,cleared,country:'FI'})
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bests').get().n,8)
+  for(const scope of ['world','country'])for(const period of ['all','week'])for(const metric of ['kills','score']){
+    const {data}=await api({query:'?scope='+scope+'&period='+period+'&metric='+metric})
+    assert.equal(data.mine.rank,1)
+    assert.equal(data.rows[0][metric],accepted.data[metric])
+    assert.equal(data.rows[0].me,1)
+    assert.deepEqual(Object.keys(data.rows[0]).sort(),['cleared','country','kills','me','name','score'])
+  }
+  assert.deepEqual((await api({query:'?scope=country&country=FI',country:'SE'})).data.rows,[])
+  assert.deepEqual((await api({query:'?scope=country',country:'XX'})).data.rows,[])
+  assert.equal((await api({country:'CA'})).data.rows.length,1)
+})
+
+test('verified points cannot be overridden, duplicated or submitted early',async t=>{
+  const {api,prepare,play,verify,db}=service(t)
+  const run=payload()
+  const ms=Game.replay(run.inputs)!.durationMs
+  const body=await prepare(run,'a',ms-1)
+  assert.equal((await api({body})).status,425)
+  t.mock.timers.tick(1)
+  for(const props of [{name:'123'},{name:'abcd'},{version:0},{score:100000},{kills:900},{cleared:9},{inputs:[[1,6,6]]},{inputs:[]},{inputs:[[222,0,0,0],[221,4]]}]){
+    assert.equal((await api({body:{...body,...props}})).status,422)
+  }
+  assert.equal(verify.mock.callCount(),0)
+  assert.equal((await api({body})).status,200)
+  assert.equal((await api({body,country:'ES'})).status,200)
+  assert.equal((await api({body:{...body,inputs:payload(34).inputs}})).status,425)
+  t.mock.timers.tick(55000)
+  assert.equal((await api({body:{...body,inputs:payload(34).inputs}})).status,409)
+  assert.equal((await play(run,{id:'b'})).status,409)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM receipts').get().n,2)
+})
+
+test('ticket player, origin, lifetime and challenge fields are checked',async t=>{
+  const {api,prepare,verification,verify}=service(t)
+  const body=await prepare(payload())
+  assert.equal((await api({origin:'https://other.example'})).status,403)
+  assert.equal((await api({id:'b',body})).status,410)
+  assert.equal((await api({body:{...body,ticket:{...body.ticket,start:body.ticket.start-1}}})).status,410)
+  assert.equal((await api({body:{...body,challenge:''}})).status,403)
+  for(const [key,val] of [['success',false],['hostname','other.test'],['action','other'],['cdata','other']]){
+    verification[key]=val
+    assert.equal((await api({body})).status,403)
+    delete verification[key]
+  }
+  verify.mock.mockImplementationOnce(async()=>{throw Error('offline')})
+  assert.equal((await api({body})).status,503)
+  t.mock.timers.tick(600000)
+  assert.equal((await api({body})).status,410)
+  assert.deepEqual((await api()).data.rows,[])
+})
+
+test('anonymous viewer, CORS preflight, rate limits and public test keys',async t=>{
+  const {api,env,prepare,verification}=service(t)
+  assert.equal((await api({id:'x'})).status,401)
+  const preflight=await api({method:'OPTIONS'})
+  assert.equal(preflight.status,204)
+  assert.equal(preflight.headers.get('access-control-allow-origin'),env.GAME_ORIGIN)
+  const body=await prepare(payload())
+  env.TURNSTILE_SITE_KEY='1x00000000000000000000AA'
+  env.TURNSTILE_SECRET='1x0000000000000000000000000000000AA'
+  verification.hostname='example.com'
+  assert.equal((await api({body})).status,403)
+  for(const key of ['READ_LIMIT','POST_LIMIT','RUN_LIMIT'])env[key]={limit:()=>({success:false})}
+  assert.equal((await api()).status,429)
+  assert.equal((await api({body})).status,429)
+  assert.equal((await api({path:'/runs',method:'POST'})).status,429)
+})
+
+test('failed batch rolls back and the same ticket can retry',async t=>{
+  const {db,api,prepare}=service(t)
+  const body=await prepare(payload())
+  db.exec("CREATE TRIGGER broken BEFORE INSERT ON bests BEGIN SELECT RAISE(FAIL,'offline'); END")
+  assert.equal((await api({body})).status,503)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM receipts').get().n,0)
+  db.exec('DROP TRIGGER broken')
+  assert.equal((await api({body})).status,200)
+})
+
+test('local Monday UTC turnover keeps all-time results and personal rank beyond page 100',async t=>{
+  const {db,api,play}=service(t,Date.parse('2026-12-20T23:56:59.500Z'))
+  await play(payload())
+  assert.equal((await api({query:'?period=week'})).data.rows.length,1)
+  t.mock.timers.tick(1000)
+  assert.equal((await api({query:'?period=week'})).data.rows.length,0)
+  const insert=db.prepare("INSERT INTO bests(player,region,weekly,week,metric,value,name,country,cleared,score,kills,achieved) VALUES (?,'world',0,0,'score',999999,'ACE','SE',9,999999,71,1)")
+  for(let i=0;i<101;i++)insert.run(String(i))
+  const {data}=await api()
+  assert.equal(data.rows.length,100)
+  assert.equal(data.mine.rank,102)
+})
+

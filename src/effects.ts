@@ -1,4 +1,4 @@
-import type {Cue,Effect,Game} from './game'
+import {HZ,type Cue,type Effect,type Game} from './game'
 import {armX,armY,headY,project,type Aim,type Body} from './combat'
 import {guns,hp} from './stage'
 import {lines, type Quip} from './quips'
@@ -53,6 +53,11 @@ const barricade=(()=>{
   for(let i=0;i<2300;i++)r('#03091a22',Math.floor(random()*270),Math.floor(random()*120),1+Math.floor(random()*4),1)
   r('#0c0f1f',0,1,270,2)
   for(let j=0;j<7;j++)for(let i=-1;i<20;i++)r('#df9926',i*15-j,5+j,7,1)
+  for(let j=0;j<270;j++){
+    const n=2+Math.floor(random()*2+1.3*Math.sin(j/6))
+    r('#aec4ee',j,0,1,n+1)
+    r('#ebf4ff',j,0,1,n)
+  }
   return canvas
 })()
 
@@ -251,11 +256,22 @@ export class Effects {
       this.circle(x,y,r,dark,6)
       this.circle(x,y,r,red,4)
       this.circle(x,y,r,white,4,-Math.PI/2,Math.PI*(1.5-2*g.age/192))
-      this.rect(x-15,y-13,30,31,black)
-      this.rect(x-10,y-20,20,7,'#cad9ff')
-      this.rect(x-12,y-11,24,26,'#95a531')
-      this.rect(x-12,y-6,24,8,t%20<10?red:white)
-      this.rect(x-2,y-11,4,26,black)
+      this.rect(x-7,y-23,14,9,gold)
+      this.circle(x,y,13,dark,11)
+      this.circle(x,y,9,t%20<10?'#ff6431':'#d71933',15)
+      this.rect(x-16,y-3,32,6,white)
+      this.rect(x-9,y-11,6,5,'#fff2b0')
+    }
+  }
+  private snow(game:Game,reduced:boolean){
+    const rand=randomSequence(953)
+    const t=reduced?0:game.tick/HZ
+    for(let i=0;i<125;i++){
+      const speed=rand()*.78+.23
+      const x=(rand()*W+32*Math.sin(i+t*.8)+speed*26*t+W)%W
+      const y=(rand()*this.H+t*speed*117+game.cover*48)%this.H
+      const size=Math.round(speed*2.7+.3)
+      this.rect(x,y,size,size,speed>.85?'#edfaffcb':'#bdeaff9e')
     }
   }
   private foreground(game:Game,reduced:boolean){
@@ -324,6 +340,7 @@ export class Effects {
   draw(game:Game,banter:boolean,reduced:boolean){
     const c=this.c
     c.clearRect(0,0,W,this.H)
+    this.snow(game,reduced)
     if(game.phase==='combat')this.targets(game)
     this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life && !(game.phase==='transit'&&p.cue==='impact'))
     for(const p of this.pieces)this.burst(p,game.tick)
@@ -354,4 +371,4 @@ export class Effects {
     }
   }
 }
-const black='#040717'
+

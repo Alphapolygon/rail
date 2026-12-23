@@ -51,10 +51,10 @@ export function hud(g:Game,toggle:boolean){
   if(g.phase==='transit'){
     mode='wait';title='WAIT'
     subtitle='AREA '+pad(area)+' / '+pad(stop)
-    detail=g.node===8?'Boss • The Warden':district[area-1]
+    detail=g.node===8?'Boss • Krampus':district[area-1]
   }else if(g.phase==='clear'){
     mode='clear';title='CLEAR!'
-    detail=g.node===8?'THE WARDEN IS DOWN':'+15 SEC   /   +1,000 PTS'
+    detail=g.node===8?'KRAMPUS IS DOWN':'+15 SEC   /   +1,000 PTS'
   }else if(g.elapsed<66 && g.phase==='combat'){
     mode='action';title='ACTION!'
   }else if(!n && !g.duck && !g.reloading){
