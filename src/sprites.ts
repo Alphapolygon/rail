@@ -161,6 +161,25 @@ function decorations(p:Pen,frame:number){
       const h=Math.max(0,Math.round((rand(4)+8+4*Math.sin(j/9))*Math.sin(j/64*Math.PI)))
       r(blue,j,64-h,1,h);r(snow,j,64-h,1,Math.floor(h*.55))
     }
+  }else if(frame===4){
+    // Santa's missing ride. Curl the gold runners up around the nose.
+    const gold='#ffbd26',red='#d1192f'
+    box(gold,12,48,3,13);box(gold,39,48,3,13)
+    box(gold,4,59,48,3)
+    poly(gold,49,59,55,54,56,48,62,47,62,53,52,62)
+    box('#ffcf42',55,47,5,4)
+    r('#fffbc6',6,59,43,1)
+    for(let i=0;i<5;i++){
+      const x=6+(i%3)*10,y=16+Math.floor(i/3)*10
+      box(i%2?green:'#3b51b7',x,y,11,14)
+      r(gold,x+4,y,2,13);r('#ffd491',x,y+4,11,2)
+    }
+    poly(ink,0,20,11,20,21,34,41,34,50,24,61,24,46,54,9,54)
+    poly('#800d2c',1,21,9,21,21,35,43,35,51,25,59,25,45,52,10,52)
+    poly(red,1,21,9,21,21,35,43,35,51,25,59,25,46,48,10,48)
+    poly(gold,0,20,11,20,21,33,41,33,50,23,61,23,59,27,51,27,43,37,19,37,9,24,0,24)
+    r(snow,1,20,9,2);r(gold,9,49,37,3)
+    r('#ffed9f',25,41,9,2);r('#ffed9f',28,38,3,8)
   }
 }
 function characterStrip(c:CanvasRenderingContext2D,p:Pen,role:number){

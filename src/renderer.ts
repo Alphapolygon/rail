@@ -81,7 +81,7 @@ class SpriteBatch {
     if(game.node<6){
       this.draw(side*1.61,6.61,13.07,2.15,2.57,0,7)
       this.draw(0,1.65,9.62,7.88,1.1,2,7)
-    }
+    }else if(game.node===8)this.draw(-1.48,4.01,11.44,2.45,1.92,4,7)
     for(const e of game.enemies){
       if(e.delay>0 || e.stateTime<=0)continue
       const k=e.scale

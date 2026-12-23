@@ -331,10 +331,10 @@ export function bake(level:Encounter,node:number){
     for(let i=0;i<160;i++)rect('#e77e9c33',rand(w),160+rand(125),rand(90),rand(4)+1)
     if(area===2){
       for(let x=0;x<w;x++){
-        const low=Math.floor(232+22*Math.cos(x/44+node)+12*Math.sin(x/17))
+        const low=Math.floor(195+19*Math.cos(x/44+node)+12*Math.sin(x/17))
         const rise=68+rand(35)
         for(let i=0;i<rise;i++){
-          c.globalAlpha=.61*(1-i/rise)**2
+          c.globalAlpha=.76*(1-i/rise)**2
           rect(i<5?'#56ffbf':'#17b494',x,low-i,1,1)
         }
       }
@@ -342,8 +342,8 @@ export function bake(level:Encounter,node:number){
       const moonX=512+(node===7?-93:86)
       for(let y=-26;y<=26;y++){
         const a=Math.round(Math.sqrt(26*26-y*y))
-        rect('#ffdcbc',moonX-a,208+y,a*2,1)
-        if(y%9===1)rect('#efd1b4',moonX-a,208+y,a*1.46,1)
+        rect('#ffefc3',moonX-a,154+y,a*2,1)
+        if(y%9===1)rect('#efd1b4',moonX-a,154+y,a*1.46,1)
       }
     }
     for(let k=0;k<3;k++){

@@ -28,7 +28,7 @@
 #pause { border-color:#586282 }
 #boss {
   position:absolute;
-  top:17.2%;
+  top:max(9.8%, calc(var(--top) + 11.6cqw));
   display:flex;
   align-items:center;
   gap:2.2cqw;
@@ -100,3 +100,4 @@
   .top { padding-top:max(3cqh,env(safe-area-inset-top)) }
   #banner.empty { top:69% }
 }
+

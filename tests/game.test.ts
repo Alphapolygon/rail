@@ -105,3 +105,80 @@ test('reject malformed commands and replay streams outside legal game states',()
   assert.equal(Game.replay([...g.inputs,[100,0,0,0]]),null)
   assert.equal(stage.length,9)
 })
+
+test('special weapons switch only in cover, SMG holds fire and reverts when empty',()=>{
+  const {g}=live()
+  g.ammo[1]=5
+  g.input(Action.Gun,1)
+  assert.equal(g.gun,0)
+  g.input(Action.Cover)
+  g.input(Action.Gun,1)
+  assert.equal(g.gun,1)
+  g.input(Action.Rise)
+  g.input(Action.Fire,0,-4100)
+  advance(g,39)
+  assert.equal(g.ammo[1],0)
+  assert.equal(g.shots,5)
+  assert.equal(g.gun,0)
+  advance(g,16)
+  assert.equal(g.shots,5)
+})
+
+test('shield protects the body while the head remains vulnerable',()=>{
+  const {g}=live()
+  const e=g.enemies[0]
+  e.kind='shield'; e.hp=2
+  shoot(g,e,.73)
+  assert.equal(e.hp,2)
+  advance(g,15)
+  shoot(g,e,headY(e))
+  assert.equal(e.hp,0)
+  assert.equal(g.heads,1)
+})
+test('shooting through glass breaks the pane first and crisis counters score separately',()=>{
+  const {g}=live()
+  const e=g.enemies[2]
+  e.kind='marksman'
+  e.x=0; e.frame=3;e.crisis=true;e.stateTime=70
+  g.props=[{kind:'glass',x:0,y:3.98,d:10.12,width:1.65,height:2.15,destroyed:false}]
+  shoot(g,e,headY(e))
+  assert.equal(e.hp,1)
+  assert.ok(g.props[0].destroyed)
+  advance(g,16)
+  shoot(g,e,headY(e))
+  assert.equal(g.counters,1)
+  assert.equal(g.score,2300)
+})
+test('grenade interception and a defensive duck both prevent damage',()=>{
+  const {g}=live()
+  const origin={x:0,y:3,d:8}
+  g.grenades.push({...origin,origin,age:0})
+  advance(g,90)
+  shoot(g,g.grenades[0])
+  assert.equal(g.grenades.length,0)
+  assert.equal(g.score,500)
+  g.grenades.push({...origin,origin,age:0})
+  g.input(Action.Cover)
+  advance(g,192)
+  assert.equal(g.lives,3)
+  assert.equal(g.grenades.length,0)
+})
+test('boss launchers are separate hit targets and stop firing once destroyed',()=>{
+  const {g,cues}=live()
+  g.node=8
+  const e=g.enemies[1]
+  e.kind='boss';e.launchers=[3,3];e.d=7.34;e.y=0;e.x=0;e.hp=25;e.scale=2;e.frame=2
+  g.enemies=[e];g.props=[]
+  for(const s of [-1,1])for(let i=0;i<3;i++){
+    shoot(g,e,2.75,1.08*s)
+    advance(g,15)
+  }
+  assert.deepEqual(e.launchers,[0,0])
+  assert.equal(e.hp,17)
+  g.input(Action.Cover)
+  advance(g,680)
+  assert.equal(g.lives,3)
+  assert.equal(cues.filter(e=>e.cue==='throw').length,0)
+  assert.ok(cues.filter(e=>e.cue==='alarm').length>=2)
+})
+

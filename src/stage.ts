@@ -36,7 +36,7 @@ function glass(side:number):SetPiece {
   return {kind:'glass', x:side*2.35, y:3.98, d:10.12, width:1.65, height:2.15}
 }
 function breach(side:number):SetPiece {
-  return {kind:'wall', x:side*1.56, y:0, d:6.96, width:1.56, height:2.67}
+  return {kind:'wall', x:side*1.56, y:0, d:6.96, width:1.56, height:2.36}
 }
 
 export interface Encounter {

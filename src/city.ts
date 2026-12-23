@@ -110,6 +110,98 @@ export function city(node:number){
     }
     for(const s of [-1,1])front('led',s*2.92,3.27,9.87,.76,.19,1,3)
   }
+  function workshop(){
+    // Santa's assembly hall. A long belt runs between the boiler banks,
+    // with an overhead sorting gantry instead of a cinema frontage.
+    const glow:Tile=node===3?'green':node===4?'pink':'gold'
+    const trim:Tile=node===3?'candy':'caution'
+    top('metal',0,0,-8,14,16,1.05,9,16)
+    top('roof',0,.01,-8,2.4,16,1.04,1,16)
+    for(const s of [-1,1]){
+      top(trim,s*1.46,.014,-6,.245,14,.91,1,38)
+      top('black',s*1.77,.013,-6,.26,14)
+      for(let j=0;j<20;j++){
+        top('steel',s*1.78,.019,j*.54-2,.25,.49,1.12)
+        top(glow,s*1.6,.02,j*.54-2,.035,.43)
+      }
+    }
+    top('steel',0,9.44,-4,18,24,.65,18,8)
+    box('brick',0,0,16.75,16,10.2,1,1.03,16,10)
+    for(let i=-3;i<=3;i++){
+      const x=2.15*i
+      box('metal',x,4.07,16.16,2.12,5.25,.78,.87,2,4)
+      front(node===5?'steel':'window',x,4.23,16.13,1.88,4.87,.9,1,2)
+      front('gold',x,8.85,16.12,1.67,.04)
+      front('black',x,7.17,16.1,2.07,.23)
+      for(let j=0;j<4;j++)front('black',x-.75+j*.49,4.07,16.11,.036,5.05)
+    }
+    for(let j=0;j<5;j++){
+      box('steel',0,8.03,15.2-j*3.1,14,.3,.36,.95,9)
+      box('metal',0,7.73,15.2-j*3.1,14,.24,.41,.8,10)
+      for(const s of [-1,1]){
+        box('black',s*2.35,7.47,15.2-j*3.1,2.3,.28,.51)
+        front('led',s*2.35,7.48,15.17-j*3.1,2,.19,1,5)
+        top('gold',s*2.35,7.45,15.2-j*3.1,1.84,.39)
+      }
+    }
+    for(const s of [-1,1]){
+      const x=s*3.5
+      quad('brick',x,0,-4,0,20,10,0,.98,19,10)
+      for(let j=0;j<5;j++){
+        const d=4+j*2.3
+        box('steel',x,0,d,.61,8.66,.47,.86,1,4)
+        for(let k=0;k<4;k++){
+          box('metal',x,1.83*k+.48,d-.09,.7,.27,.68)
+          front(trim,x,1.83*k+.53,d-.11,.67,.15,1,2)
+        }
+        front(glow,x,0,d-.02,.085,7.2)
+      }
+      box('metal',s*2.68,.64,7.99,.53,5.79,.58,1.16,1,4)
+      front(trim,s*2.68,1.14,7.98,.39,4.98,1,1,13)
+      box('vent',s*2.19,0,5.34,.66,.85,1.19)
+      box('crate',s*2.36,.85,5.58,.81,.81,.86)
+      box('gift',s*2.48,1.66,6.53,.61,.65,.66)
+      box('metal',s*2.69,1.02,6.78,1.48,.24,7,.88,2)
+      box('black',s*2.63,1.26,6.74,1.38,.14,7)
+      for(let j=0;j<6;j++)box(j%2?'bow':'gift',s*2.49,1.4,7.38+j*.91,.72,.72,.75)
+    }
+    box('metal',0,0,7.85,10,.64,7,.89,7)
+    front(trim,0,.39,7.8,9,.21,1,15)
+    front(glow,0,.32,7.78,9,.038)
+    for(let j=-1;j<=1;j++){
+      const x=j*2.41
+      box('steel',x,.64,10.63,2.23,2.63,1,.95,2,3)
+      front(node===4?'metal':'door',x,.68,10.62,1.99,2.37,.78)
+      front(j?'panel':'notice',x,1.11,10.6,1.1,1.08,.88)
+      front('black',x,2.49,10.56,1.97,.41)
+      front(glow,x,2.61,10.51,1.76,.11)
+      box('metal',x+1.12,.64,10.47,.21,2.81,.53)
+      front('gold',x+1.13,.77,10.45,.042,2.45)
+    }
+    box('steel',0,3.54,9.98,9,.44,3.5,.87,9)
+    top('metal',0,3.99,10,9,4.8,1,9,4)
+    box('metal',0,2.89,9.96,9,.64,1,.97,9)
+    front('sign',0,3.09,9.88,5.69,.75)
+    front('marquee',0,2.76,9.87,5.69,.32)
+    for(const s of [-1,1]){
+      front(trim,s*3.27,2.81,9.87,.82,1.07,1,1,2)
+      box('metal',s*2.99,3.94,10.09,.12,3.79,.16,.9)
+      front('gold',s*2.99,4.02,10.07,.04,3.39)
+      box('candy',s*2.21,3.99,12.77,.18,2.56,.36,1,1,7)
+      box('steel',s*3.64,4,12.9,.6,3.2,.7,.88,1,4)
+      box('black',s*2.99,5.77,10.02,.52,.76,.19)
+      front('arrow',s*2.99,5.79,9.99,.48,.7)
+    }
+    front('fir',0,3.88,9.94,7.86,.13,1,16)
+    box('black',0,4.05,14.61,12,1.55,.61)
+    front('big',0,4.18,14.56,5.15,1.32)
+    front('gold',0,5.54,14.55,11,.05)
+    for(let j=-5;j<=5;j++){
+      box('black',j*.83,6.49,12.91,.042,2.64,.07)
+      box('metal',j*.83,6.37,12.81,.28,.18,.16)
+      front(j%2?'pink':'gold',j*.83,6.32,12.78,.14,.12)
+    }
+  }
   function street(){
   for(const s of [-1,1]){
     const x=(5+random())*s
@@ -243,6 +335,7 @@ export function city(node:number){
   }
   }
   if(area===2)roof()
+  else if(area===1)workshop()
   else street()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
