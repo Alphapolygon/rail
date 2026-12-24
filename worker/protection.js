@@ -1,6 +1,6 @@
 import {version as replayVersion} from '../src/game.ts'
 
-const lifetime=10*60*1000
+const lifetime=15*60*1000
 const encoder=new TextEncoder()
 const siteverify='https://challenges.cloudflare.com/turnstile/v0/siteverify'
 const testSecret='1x0000000000000000000000000000000AA'

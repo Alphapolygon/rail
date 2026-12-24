@@ -23,7 +23,7 @@ export function award(index:number,mask:number){
   strip.setAttribute('role','img')
 }
 
-export function selectStage(start:(stop:number)=>void){
+export function selectStage(start:(stop:number,flight?:boolean)=>void){
   const block=(i:number)=>{
     const stop=stage[i]
     const mask=trail.stops[i]
@@ -40,7 +40,8 @@ export function selectStage(start:(stop:number)=>void){
       [0,1,2].map(n=>block(i*3+n)).join('')+'</div></div>').join('')}
     <div class="goals"><b>${icon('star')} Clear</b><b>${icon('star')} Find snowman</b><b>${icon('star')} Lose no hearts</b></div>
     <p>Start at any open stop. Only full runs from Tap to Deploy count for high scores. ${goldUnlocked()?'Golden Claus unlocked!':'Earn all 27 stars for Golden Claus.'}</p>
-    <button id="return">MAIN MENU</button>`,closePanel)
+    <div class="row"><button id="return">MAIN MENU</button><button id="tryFlight">SLEIGH RUN ${icon('go')}</button></div>`,closePanel)
   trail.stops.forEach((v,i)=>{if(v>=0)el('stop'+i).onclick=()=>start(i)})
   el('return').onclick=closePanel
+  el('tryFlight').onclick=()=>start(1,true)
 }

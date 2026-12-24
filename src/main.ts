@@ -24,7 +24,7 @@ let paused=false,loading=false
 let last=0,carry=0
 let scene=''
 const active=()=>paused||loading||game?.finished?undefined:game
-const resetInputs=bindControls(active,effects,()=>preferences.toggle)
+const {fire,reset:resetInputs}=bindControls(active,effects,()=>preferences.toggle)
 const deploy=el('deploy') as HTMLButtonElement
 const refresh=()=>{
   el('sound').innerHTML=icon(preferences.sound?'volume':'mute')
@@ -60,11 +60,11 @@ function begin(){
   beginStory()
   chapter(0,()=>void start())
 }
-function practice(stop:number){
+function practice(stop:number,flight=false){
   beginStory()
-  void start(stop)
+  void start(stop,flight)
 }
-async function start(from?:number){
+async function start(from?:number,flight=false){
   if(loading)return
   loading=true
   audio.unlock()
@@ -76,6 +76,7 @@ async function start(from?:number){
   deploy.innerHTML='DEPLOYING…'
   resetInputs()
   game=new Game(soundAndFx,undefined,from)
+  if(flight)game.takeOff()
   effects.reset()
   try{
     if(!renderer){
@@ -95,7 +96,7 @@ async function start(from?:number){
     console.error(error)
     home()
     panel('VIDEO ERROR','<p>Couldn’t start the 3D renderer. Check that hardware acceleration and WebGPU or WebGL 2 are available.</p><button id="again">TRY AGAIN</button>',closePanel)
-    el('again').onclick=()=>void start(from)
+    el('again').onclick=()=>void start(from,flight)
   }finally{
     loading=false
     deploy.disabled=false
@@ -130,14 +131,19 @@ function draw(g:Game){
   const key=g.node+g.phase
   if(scene!==key){
     scene=key
+    if(g.flight){
+      effects.reset()
+      audio.play(Math.floor(g.node/3))
+      audio.cue('ready')
+    }
     if(g.phase==='transit'){
       effects.line(g.level.arrival,g.tick)
       audio.play(g.node===8?3:Math.floor(g.node/3))
     }
     if(g.phase==='clear')effects.line(g.level.clear,g.tick)
   }
-  renderer!.render(g,effects.glow(g.tick),preferences.reduced,effects.stride)
-  effects.draw(g,preferences.banter,preferences.reduced)
+  const sockets=renderer!.render(g,effects.glow(g.tick),preferences.reduced,effects.stride)
+  effects.draw(g,preferences.banter,preferences.reduced,sockets)
   hud(g,preferences.toggle)
 }
 function frame(now:number){
@@ -147,7 +153,11 @@ function frame(now:number){
     renderer.adapt(ms)
     carry+=Math.min(.125,ms/1000)*HZ
     const previous=run.node
-    while(carry>=1 && !run.finished){run.step();carry--}
+    while(carry>=1 && !run.finished){
+      fire()
+      run.step()
+      carry--
+    }
     if(run.node!==previous && run.node%3===0){
       resetInputs()
       paused=true

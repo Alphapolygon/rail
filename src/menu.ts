@@ -29,6 +29,7 @@ export function help(close:()=>void){
     ['target','SHOOT FIRST','Tap or left-click dark elves. Aim for heads to deal double damage. Chain kills without missing for up to 5× points.'],
     ['down','DUCK TO RELOAD','Hold the bottom pedal, Space or right-click. Your pistol refills in cover. Release to fire again.'],
     ['bolt','RED SIGHT = DANGER','Drop the shooter or duck before the ring runs out. Duck on the blue DUCK! cue to reflect a shot for +750. Blast gingerbread rushers and shoot grenades in midair. Break glass to hit snipers.'],
+    ['go','SLEIGH RUN','Hold and drag to blast airborne elves between stops. Gold pilots need two hits. Keep the sky clear to chain points and reach the shield target. Land early to skip ahead.'],
     ['frost','FREEZE ATTACKS','Tap Frost or press F to freeze attackers and grenades for 1.8 seconds. Keep shooting! Every nine kills refill one charge. The clock keeps running.'],
     ['shield','HIT THEM WHERE IT HURTS','Aim above shields. Shoot drums and hanging lights. Grab weapon drops, then switch in cover with the badge, wheel or keys 1–4.']
   ]
@@ -60,14 +61,14 @@ export function result(game:Game,best:boolean,retry:()=>void,home:()=>void,score
       <div><b>${completed}/${stage.length-(game.practice??0)}</b>STOPS</div>
       <div><b>${game.kills}</b>KILLS</div>
       <div><b>${game.heads}</b>HEADSHOTS</div>
-      <div><b>${game.accuracy}%</b>ACCURACY</div>
+      <div><b>${game.accuracy}%</b>GROUND AIM</div>
     </div>
     <div class="stats spoils">
       <div><b>${game.gifts}</b>GIFTS</div>
       <div><b>${game.snowmen}</b>SNOWMEN</div>
       <div><b>${game.parries}</b>REFLECTS</div>
       <div><b>${game.bounties}</b>BOUNTIES</div>
-    </div>${bonus}
+    </div>${game.airKills?'<p class="bonus">Sleigh runs • '+game.airKills+' kills • +'+format(game.airScore)+' points</p>':''}${bonus}
     ${preferences.banter?'<p class="quote">'+line+'</p>':''}
     ${submit?'<button id="post">'+icon('cup')+'POST SCORE</button>':''}
     <button class="primary" id="retry">${icon('reload')}${practice?'START FULL RUN':'PLAY AGAIN'}</button>

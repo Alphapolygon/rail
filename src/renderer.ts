@@ -1,3 +1,4 @@
+import {FlightRenderer} from './flight-renderer'
 import * as T from 'three/webgpu'
 import {attribute, clamp, color, float, floor, fract, max, mix, positionView, step, texture, uniform, uv, vec2, vec3} from 'three/tsl'
 import type { Game } from './game'
@@ -170,6 +171,7 @@ class SpriteBatch {
 const point=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const ease=(t:number)=>t*t*(3-2*t)
 export class Renderer {
+  private flightView?:FlightRenderer
   private gpu=new T.WebGPURenderer({alpha:false, antialias:false})
   private scene=new T.Scene()
   private camera=new T.PerspectiveCamera(71,9/16,.08,110)
@@ -289,6 +291,14 @@ export class Renderer {
     )
   }
   render(game:Game,pulse:number,reduced:boolean,direction=0){
+    if(game.phase==='clear' && game.node<8){
+      this.flightView??=new FlightRenderer(this.sprites.sheet)
+      this.flightView.prepare(game.node+1,this.gpu)
+    }
+    if(game.flight){
+      this.flightView??=new FlightRenderer(this.sprites.sheet)
+      return this.flightView.render(this.gpu,game,this.height/this.width,reduced)
+    }
     if(!game.giftRun)this.strafe=this.lastStep=0
     if(game.node!==this.node)this.enter(game)
     const cam=this.camera

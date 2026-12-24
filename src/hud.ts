@@ -1,3 +1,4 @@
+import {flightTicks,approach,routeNames} from './flight'
 import {Game, HZ, freezeTime, frostCost} from './game'
 import {icon} from './icons'
 import {capacities,district,guns,lockTick} from './stage'
@@ -13,13 +14,17 @@ const set=(id:string,value:string)=>{
 let lives=-1,ammo='',banner=''
 export function hud(g:Game,toggle:boolean){
   const area=Math.floor(g.node/3)+1
+  const flight=g.flight
+  el('air').hidden=!flight
+  el('rack').hidden=!!flight
+  el('hud').classList.toggle('airborne',!!flight)
   const stop=g.node%3+1
   set('score-label',g.practice===undefined?'SCORE':'PRACTICE')
   el('medals').hidden=g.phase!=='clear'
   set('score',format(g.score))
-  set('time',(Math.max(0,g.remaining)/HZ).toFixed(2).padStart(5,'0'))
+  set('time',(Math.max(0,flight?flightTicks-g.elapsed:g.remaining)/HZ).toFixed(2).padStart(5,'0'))
   el('clock').classList.toggle('low',g.remaining<=HZ*7)
-  set('area','AREA '+area+'–'+stop)
+  set('area',flight?'SLEIGH '+g.node+'/8':'AREA '+area+'–'+stop)
   set('combo',g.combo>1?g.combo+'× COMBO':'')
   if(g.combo>1)el('combo').style.setProperty('--chain',Math.min(100,g.comboTime/4.2)+'%')
   if(lives!==g.lives){
@@ -30,6 +35,27 @@ export function hud(g:Game,toggle:boolean){
     el('health').setAttribute('aria-label',lives+' lives')
   }
   el('guard').hidden=!g.shield
+  if(flight){
+    const landing=g.elapsed>=approach
+    el('hud').classList.toggle('targeting',!landing)
+    el('clock').classList.remove('low')
+    el('boss').hidden=el('fork').hidden=true
+    el('land').hidden=landing||g.elapsed<240
+    set('combo',!landing && flight.streak>=2?flight.streak+'× CHAIN':'')
+    set('quota',flight.kills>=flight.goal?flight.kills+' KOs':flight.kills+' / '+flight.goal)
+    set('prizeAir',flight.kills>=flight.goal?'SHIELD WON':'FOR SHIELD')
+    set('legName',landing?'LANDING':routeNames[g.node])
+    set('destination',g.level.sign)
+    el('airbar').style.transform='scaleX('+g.elapsed/flightTicks+')'
+    const box=el('banner')
+    box.hidden=!landing && g.elapsed>196
+    box.className='air-title'
+    box.children[0].textContent=landing?'TOUCHDOWN • '+g.level.sign:'SANTA’S BACKUP SLEIGH'
+    box.children[1].textContent=landing?'+'+flight.points:'SLEIGH RUN'
+    box.children[2].textContent=landing?flight.kills+(flight.kills===1?' ELF  /  ':' ELVES  /  ')+(flight.kills>=flight.goal?'SHIELD WON':'FLIGHT COMPLETE'):'HOLD + DRAG TO SHOOT'
+    banner='flight'
+    return
+  }
   const track=el('gift-track')
   track.hidden=!g.giftRun
   if(g.giftRun){

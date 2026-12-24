@@ -1,3 +1,4 @@
+import {flyingPose} from '../src/flight'
 import {Game,Action,maxTicks} from '../src/game'
 import {giftAt,giftInterval,giftStart} from '../src/gifts'
 import {project,headY,armX,armY,type Body} from '../src/combat'
@@ -9,11 +10,20 @@ export function shoot(game:Game,at:Body,dy=0,dx=0,touch=false){
   game.input(Action.Release)
 }
 
-export function play(touch=false,delay=32,rules?:number,collect=false,route=0,hunt=false,ice=false){
+export function play(touch=false,delay=32,rules?:number,collect=false,route=0,hunt=false,ice=false,air=false){
   const g=new Game(undefined,rules)
   let fire=0
   while(!g.finished && g.tick<maxTicks){
     g.step()
+    if(air && g.flight && g.elapsed%30===0){
+      for(const elf of g.flight.raiders){
+        const p=flyingPose(elf,g.elapsed)
+        if(p && p.p>.26 && Math.abs(p.u)<.4){
+          g.input(touch?Action.Tap:Action.Fire,Math.round(p.u*10000),Math.round(p.v*10000))
+          break
+        }
+      }
+    }
     if(route && g.choosing && g.elapsed===114)g.input(Action.Route,route)
     if(collect && g.giftRun){
       const offset=g.elapsed-giftStart-71

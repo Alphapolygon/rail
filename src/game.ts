@@ -1,15 +1,16 @@
+import {Flight,approach,flightRate,flightTicks} from './flight'
 import {capacities, EYE, FOCAL, guns, hp, lanes, points, stage, waveProps, walkTicks, crossingTicks, lockTick, routeEnemies, rushes, type Spawn} from './stage'
 import {armX, armY, distance, headY, project, resolve, type Aim, type Body, type Enemy, type Grenade, type Pickup, type Prop} from './combat'
 import {taggedGift} from './gifts'
 import type {Quip} from './quips'
 
 export const HZ=120
-export const version=6
+export const version=7
 export const freezeTime=216
 export const frostCost=9
-export const maxTicks=HZ*330
-export type Phase='transit'|'advance'|'combat'|'clear'|'over'|'victory'
-export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun, Route, Frost }
+export const maxTicks=HZ*570
+export type Phase='flight'|'transit'|'advance'|'combat'|'clear'|'over'|'victory'
+export const enum Action { Fire, Tap, Aim, Release, Cover, Rise, Gun, Route, Frost, Land }
 export type Input = [number,Action,...number[]]
 export type Cue='frost'|'charged'|'thaw'|'crumble'|'parry'|'swipe'|'parcel'|'guard'|'save'|'foot'|'alarm'|'bang'|'blast'|'gun'|'pellet'|'empty'|'reload'|'ready'|'kill'|'hit'|'enemy'|'crack'|'blocked'|'pickup'|'clear'|'action'|'fall'|'impact'|'water'|'glass'|'throw'|'ouch'|'low'|'win'|'lose'|'explode'|'counter'
 export type Effect = {
@@ -37,6 +38,9 @@ export class Game {
   score=0
   combo=0
   comboTime=0
+  flight?:Flight
+  airKills=0
+  airScore=0
   kills=0
   heads=0
   shots=0
@@ -190,7 +194,48 @@ export class Game {
       label:perfect?'PERFECT +2000':'+500',quip:perfect?'guard':undefined})
     return true
   }
+  takeOff(){
+    if(!this.node || this.phase!=='transit' || this.rules<7)return
+    this.flight=new Flight(this.node)
+    this.transition('flight')
+  }
+  private airInput(action:Action,x:number,y:number){
+    const f=this.flight!
+    if(action===Action.Land && this.elapsed>=240 && this.elapsed<approach){
+      f.skipped=true
+      this.elapsed=approach
+      return true
+    }
+    if((action!==Action.Fire && action!==Action.Tap) || this.elapsed<100 ||
+      this.elapsed>=approach || this.elapsed-f.shot<flightRate)return false
+    const aim={u:x/10000,v:y/10000,touch:action===Action.Tap}
+    f.shot=this.elapsed
+    f.aim=aim
+    this.emit({cue:'gun',aim})
+    const elf=f.target(this.elapsed,aim.u,aim.v,aim.touch)
+    if(!elf)return true
+    elf.hit=this.elapsed
+    if(--elf.hp){
+      this.emit({cue:'crack',aim,label:'ARMOR'})
+      return true
+    }
+    this.airKills++
+    this.kills++
+    f.kills++
+    f.streak=Math.min(5,f.streak+1)
+    const reward=(elf.armor?300:150)*f.streak
+    this.airScore+=reward
+    f.points+=reward
+    this.score+=reward
+    this.emit({cue:'explode',aim,label:'+'+reward})
+    if(f.kills===f.goal){
+      this.shield=true
+      this.emit({cue:'guard',label:'SHIELD READY'})
+    }
+    return true
+  }
   private apply([,action,x,y]:Input){
+    if(this.phase==='flight')return this.airInput(action,x,y)
     if(action===Action.Route)return this.choosePath(x)
     if(this.giftRun && (action===Action.Fire||action===Action.Tap)){
       return this.shootGift({u:x/10000,v:y/10000,touch:action===Action.Tap})
@@ -579,6 +624,14 @@ export class Game {
     this.tick++
     this.elapsed++
     if(this.hurt) this.hurt--
+    if(this.phase==='flight'){
+      this.flight!.advance(this.elapsed)
+      if(this.elapsed>=flightTicks){
+        this.flight=undefined
+        this.transition('transit')
+      }
+      return
+    }
     if(this.phase==='advance'){
       if(this.elapsed<=76 && this.comboTime && --this.comboTime===0)this.combo=0
       if(this.elapsed<=76){
@@ -622,6 +675,7 @@ export class Game {
         }else{
           this.node++
           this.prepare()
+          this.takeOff()
         }
       }
       return
@@ -686,7 +740,7 @@ export class Game {
     for(const cmd of inputs){
       if(!Array.isArray(cmd)||cmd.length<2||cmd.length>4||!cmd.every(Number.isSafeInteger)) return null
       const [tick,action,x,y]=cmd
-      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Frost) return null
+      if(tick<game.tick||tick>=maxTicks||action<0||action>Action.Land) return null
       if(action<=Action.Aim ? cmd.length!==4||Math.abs(x)>5000||Math.abs(y)>15000 :
         action===Action.Route ? cmd.length!==3||Math.abs(x)!==1 :
         action===Action.Gun ? cmd.length!==3||x<0||x>3 : cmd.length!==2) return null

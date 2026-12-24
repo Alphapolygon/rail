@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="game-release" content="encore">
+  <meta name="game-release" content="sleigh">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#070917">
   <meta name="description" content="Santa’s got a list and nine rounds. Take on dark elves in a Christmas arcade rail shooter.">
@@ -50,6 +50,12 @@
           <div class="fork-card" id="armory"><small>LEFT • A</small><strong>ARMORY</strong><span>+3 ROCKETS</span></div>
           <div class="fork-card" id="bounty"><small>RIGHT • D</small><strong>BOUNTY</strong><span>+2 ELVES • +5,000</span></div>
           <div class="fork-time"><i></i></div>
+        </div>
+        <div id="air" hidden>
+          <div class="air-goal"><span data-icon="shield"></span><b id="quota"></b><small id="prizeAir"></small></div>
+          <div class="arrival"><small id="legName"></small><b id="destination"></b></div>
+          <button id="land">LAND <span data-icon="go"></span></button>
+          <i id="airbar"></i>
         </div>
         <div id="rack">
           <div id="gift-track" hidden>

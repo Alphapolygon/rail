@@ -1,3 +1,4 @@
+import {flightTicks,approach,flyingPose} from './flight'
 import {HZ,freezeTime,type Cue,type Effect,type Game} from './game'
 import {armX,armY,headY,project,type Aim,type Body} from './combat'
 import {giftAt,giftCount} from './gifts'
@@ -7,6 +8,7 @@ import {lines, type Quip} from './quips'
 import {hands,magazine} from './art'
 import {randomSequence} from './textures'
 
+type Socket={jet:{x:number,y:number},gun:{x:number,y:number}}
 interface Burst {
   x:number
   y:number
@@ -512,9 +514,80 @@ export class Effects {
       this.rect(px-2,py-2,4,4,red)
     }
   }
-  draw(game:Game,banter:boolean,reduced:boolean){
+  private flying(game:Game,reduced:boolean,sockets:Socket[]){
+    const f=game.flight!,t=game.elapsed,c=this.c,H=this.H
+    const px=(u:number)=>W*(.5+u),py=(v:number)=>H*.5+W*v
+    const x=px(f.aim.u),y=py(f.aim.v)
+    const age=t-f.shot
+    c.save()
+    if(!reduced){
+      const rng=randomSequence(83654)
+      for(let i=0;i<145;i++){
+        const a=rng()*Math.PI*2
+        const d=(rng()+t*(.004+rng()*.003))%1
+        const r=60+d**2*H*.72
+        const u=270+r*Math.cos(a),v=H*.415+Math.sin(a)*r
+        c.strokeStyle='#c8faff';c.globalAlpha=.78*d
+        c.lineWidth=.85+1.6*d
+        c.beginPath();c.moveTo(u,v)
+        c.lineTo(u+Math.cos(a)*d*d*13,v+Math.sin(a)*d*d*13);c.stroke()
+      }
+    }
+    c.globalAlpha=1
+    for(const elf of f.raiders){
+      const p=flyingPose(elf,t)
+      if(!p)continue
+      const u=px(p.u),v=py(p.v),r=W*p.size*.52
+      const tint=elf.armor?gold:'#ff5748'
+      if(elf.armor)for(let i=0;i<elf.hp;i++)this.rect(u-15+i*16,v-r-11,13,6,gold)
+      this.rect(u-6,v-r+1,12,4,tint)
+      this.rect(u-3,v-r+5,6,3,tint)
+      if(p.p>.69){
+        for(let i=0;i<4;i++){
+          const a=Math.PI*.5*(i+.22)
+          this.circle(u,v,r+2,'#ffb03d',3,a,a+.6)
+        }
+      }
+    }
+    for(const {jet,gun} of sockets){
+      const jx=px(jet.x/2),jy=H*(1-jet.y)*.5
+      const tail=reduced?63:76+14*Math.sin(t*.43)
+      const dx=(jx-W/2)*.34
+      this.halo(jx,jy,46,'#12beff')
+      c.globalCompositeOperation='lighter'
+      for(const [w,color] of [[15,'#145aff'],[9,'#20faff'],[5,white]] as const){
+        const trail=c.createLinearGradient(jx,jy,jx+dx,jy+tail)
+        trail.addColorStop(0,color);trail.addColorStop(1,color+'00')
+        c.fillStyle=trail
+        c.beginPath();c.moveTo(jx-w,jy);c.lineTo(jx+w,jy);c.lineTo(jx+dx,jy+tail);c.fill()
+      }
+      c.globalCompositeOperation='source-over'
+      if(age<10){
+        const ax=px(gun.x/2),ay=H*(1-gun.y)*.5
+        c.globalAlpha=1-age*.09
+        this.halo(ax,ay,36,'#ff912a')
+        c.beginPath();c.moveTo(ax,ay);c.lineTo(x,y)
+        c.lineWidth=6;c.strokeStyle='#ff892e';c.stroke()
+        c.lineWidth=2.2;c.strokeStyle=white;c.stroke()
+        c.globalAlpha=1
+      }
+    }
+    this.pieces=this.pieces.filter(p=>game.tick-p.start<p.life)
+    for(const p of this.pieces)this.burst(p,game.tick)
+    const aim=this.cursor
+    if(aim && t<approach){
+      this.cross(px(aim.u),py(aim.v),16,dark,6)
+      this.cross(px(aim.u),py(aim.v),16,white,2)
+      this.rect(px(aim.u)-2,py(aim.v)-2,4,4,red)
+    }
+    const fade=Math.max(1-t/54,1-(flightTicks-t)/45,f.skipped?1-(t-approach)/38:0)
+    if(fade>0){c.globalAlpha=fade;this.rect(0,0,W,H,dark)}
+    c.restore()
+  }
+  draw(game:Game,banter:boolean,reduced:boolean,sockets:Socket[]=[]){
     const c=this.c
     c.clearRect(0,0,W,this.H)
+    if(game.flight)return this.flying(game,reduced,sockets)
     if(game.node<3||game.node>=6)this.snow(game,reduced)
     if(game.frozen)this.iceFrame(game.frozen,reduced)
     if(game.phase==='combat')this.targets(game)

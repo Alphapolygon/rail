@@ -12,6 +12,12 @@ Four comic scenes play on first discovery, at deployment, after each district an
 
 Ten gingerbread bruisers rush you with candy canes. One headshot or two body hits will crumble one. Get into cover early to stay safe or duck just as the blue DUCK! prompt appears. A last-second block reflects one attack, stuns a surviving attacker and earns 750 points. It takes a few ticks to get behind the barricade. Explosives can be blocked but never reflected.
 
+## Sleigh Run
+
+After every non-final stop, take Santa’s backup sleigh on a 30-second ride into the next fight. Eight routes run over the city, through factory districts and along frozen canals. Your ground timer, ammo and hearts stay safe. Hold the mouse or drag a finger to fire continuously, or tap individual pilots. Blue pilots take one hit, gold pilots take two. A kill earns 150 or 300 points multiplied by your chain, up to 5×. Letting a pilot escape resets the chain.
+
+Meet the shield quota to carry a shield into the next fight. Air kills and points count on ranked runs. Ground accuracy only counts shots fired on foot. Choose **Land** to approach early, keeping the points earned so far. **Stage Select → Sleigh Run** is an unranked shortcut to the first flight. The last boss leads straight to the ending.
+
 ## Stars and Stage Select
 
 Each completed stop opens the next in Stage Select. Earn one star for clearing, one for hitting the hidden snowman and one for losing no hearts. They accumulate across runs on this browser. All 27 stars unlock Golden Claus with gold snow, a gold reticle and tracer rounds. You can earn them in practice, where you start a fresh run from any open stop. Practice continues into later stops and unlocks comics. It never requests a ranking ticket or saves a score. Choose **Tap to Deploy** for ranked play.
@@ -24,6 +30,8 @@ Each completed stop opens the next in Stage Select. Earn one star for clearing, 
 | Fire SMG | Hold and aim | Hold and drag |
 | Cover and reload | Hold Space or right mouse | Hold the pedal |
 | Switch while in cover | Wheel or 1–4 | Tap the weapon name |
+| Sleigh guns | Hold left click and aim | Hold and drag |
+| Early landing | Click Land | Tap Land |
 | Frost | F or click the snowflake | Tap Frost |
 | Sidestep on gift walks | A/D or left/right | Slide along Move |
 | Choose a bridge | A/D, left/right or click | Tap either side |
@@ -65,6 +73,7 @@ A game-only visual change needs a Pages deployment. A change to scoring, timing,
 - [game.ts](src/game.ts), [combat.ts](src/combat.ts) and [stage.ts](src/stage.ts) implement the fixed 120 Hz simulation shared by the client and verifier. Hits use camera-space analytical tests against actor volumes and the handful of blocking prop and platform planes.
 - [renderer.ts](src/renderer.ts) uses Three.js WebGPU with its WebGL 2 fallback. [city.ts](src/city.ts) builds batched geometry. [textures.ts](src/textures.ts) bakes deterministic surfaces with emissive masks. [sprites.ts](src/sprites.ts) packs eight poses, costume palettes and procedural props. [effects.ts](src/effects.ts) draws foreground weapons, weather, particles and warning rings.
 - The landmarks, city and aurora panoramas, title illustration, comic panels, character poses and foreground hand sprites are original generated artwork, served locally as WebP files. The lettering, HUD, props, environments and effects are generated from code or SVG. Oxanium and Space Mono ship through Fontsource under their SIL Open Font Licenses. See the license files under `node_modules/@fontsource/`.
+- [flight.ts](src/flight.ts) defines replayable jet formations and hit tests. [flight-city.ts](src/flight-city.ts), [flight-renderer.ts](src/flight-renderer.ts) and [sleigh.ts](src/sleigh.ts) render each flight using the existing GPU renderer.
 - [story.ts](src/story.ts) displays four two-panel comics. [trail.ts](src/trail.ts) tracks the three goals at each stop. The Stage Select artwork comes from the actual game renderer.
 - [audio.ts](src/audio.ts) synthesizes the score and effects with Web Audio. No streaming media or runtime art CDN is required.
 - The [Worker](worker/index.js), [proof checks](worker/protection.js) and [Turnstile loader](src/turnstile.js) adapt the separate ski project's score design. No ski data or credentials are required.

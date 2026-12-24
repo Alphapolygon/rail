@@ -55,7 +55,7 @@ function service(t,now=Date.now()){
     const result=res.headers.get('content-type')?.includes('json')?await res.json():null
     return {status:res.status,data:result,headers:res.headers}
   }
-  async function prepare(body,id='a',elapsed=180000){
+  async function prepare(body,id='a',elapsed=420000){
     const res=await api({path:'/runs',method:'POST',id})
     assert.equal(res.status,200)
     assert.equal(res.data.sitekey,env.TURNSTILE_SITE_KEY)
@@ -125,7 +125,7 @@ test('ticket player, origin, lifetime and challenge fields are checked',async t=
   }
   verify.mock.mockImplementationOnce(async()=>{throw Error('offline')})
   assert.equal((await api({body})).status,503)
-  t.mock.timers.tick(600000)
+  t.mock.timers.tick(900000)
   assert.equal((await api({body})).status,410)
   assert.deepEqual((await api()).data.rows,[])
 })
@@ -158,7 +158,7 @@ test('failed batch rolls back and the same ticket can retry',async t=>{
 })
 
 test('local Monday UTC turnover keeps all-time results and personal rank beyond page 100',async t=>{
-  const {db,api,play}=service(t,Date.parse('2026-12-20T23:56:59.500Z'))
+  const {db,api,play}=service(t,Date.parse('2026-12-20T23:52:59.500Z'))
   await play(payload())
   assert.equal((await api({query:'?period=week'})).data.rows.length,1)
   t.mock.timers.tick(1000)
@@ -189,7 +189,7 @@ test('a ticket issued before the route upgrade only authenticates an original re
   const ticket={id,start,signature:createHmac('sha256',env.RUN_SECRET).update(data).digest('hex')}
   assert.ok(await validTicket(env,player,ticket,start+120000,1))
   assert.equal(await validTicket(env,player,ticket,start+120000,2),false)
-  assert.equal(await validTicket(env,player,ticket,start+600000,1),false)
+  assert.equal(await validTicket(env,player,ticket,start+900000,1),false)
 })
 
 test('full perfect gift route grants the same rewards on the server',async t=>{
@@ -224,4 +224,17 @@ test('the score service verifies a full Frost run and rejects a repeated cast',a
   const accepted=await play({version,name:'ICE',inputs:run.inputs})
   assert.equal(accepted.status,200)
   assert.equal(accepted.data.score,run.score)
+})
+test('server verifies all sleigh kills and the longer campaign duration',async t=>{
+  const {api,prepare}=service(t)
+  const run=pilot(false,35,undefined,true,1,true,true,true)
+  const elapsed=Game.replay(run.inputs)!.durationMs
+  assert.ok(elapsed>360000)
+  const body=await prepare({version,name:'JET',inputs:run.inputs},'a',elapsed-1)
+  assert.equal((await api({body})).status,425)
+  t.mock.timers.tick(1)
+  const result=await api({body})
+  assert.equal(result.status,200)
+  assert.equal(result.data.kills,run.kills)
+  assert.equal(result.data.score,run.score)
 })

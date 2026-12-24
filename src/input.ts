@@ -1,3 +1,4 @@
+import {flightRate} from './flight'
 import {Action, Game} from './game'
 import type {Effects} from './effects'
 import {el} from './hud'
@@ -14,6 +15,16 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
     effects.stride=direction || Number(right)-Number(left)
   }
   let lastAim=-1
+  let cannon: {id:number,u:number,v:number,touch:boolean}|undefined
+  function fire(){
+    const game=get()
+    if(game?.flight && cannon){
+      if(game.elapsed-game.flight.shot<flightRate)return
+      const {u,v,touch}=cannon
+      if(Math.abs(u)<=.5 && Math.abs(v)<=1.5)
+        game.input(touch?Action.Tap:Action.Fire,Math.round(u*10000),Math.round(v*10000))
+    }else cannon=undefined
+  }
 
   function pedal(id:number,down:boolean){
     const game=get()
@@ -49,9 +60,18 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   area.addEventListener('contextmenu',e=>e.preventDefault())
   area.addEventListener('pointerdown',e=>{
     const game=get()
-    if(!game || (game.phase!=='combat'&&!game.giftRun&&!game.choosing))return
+    if(!game || (game.phase!=='combat'&&!game.flight&&!game.giftRun&&!game.choosing))return
     const button=(e.target as Element).closest('button')
-    if(button?.id==='pause')return
+    if(button?.id==='pause'||button?.id==='land')return
+    if(game.flight){
+      if(!button && e.button===0){
+        e.preventDefault()
+        area.setPointerCapture(e.pointerId)
+        cannon={id:e.pointerId,...coords(e),touch:e.pointerType==='touch'}
+        fire()
+      }
+      return
+    }
     e.preventDefault()
     if(button?.id==='frost' && e.button===0)return game.input(Action.Frost)
     if(game.choosing){
@@ -92,6 +112,7 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   area.addEventListener('pointermove',e=>{
     const game=get()
     if(!game)return
+    if(e.pointerId===cannon?.id)Object.assign(cannon,coords(e))
     if(e.pointerId===hand && game.giftRun){
       steer(Math.max(-1,Math.min(1,coords(e).u*3)))
       return
@@ -107,6 +128,7 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
   })
   area.addEventListener('pointerleave',()=>{effects.cursor=null})
   function end(e:PointerEvent){
+    if(cannon?.id===e.pointerId)cannon=undefined
     if(hand===e.pointerId){
       hand=undefined
       steer()
@@ -149,7 +171,9 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
     if(steerKeys.delete(e.code))steer()
     if(e.code==='Space')pedal(-1,false)
   })
-  return ()=>{
+  el('land').onclick=()=>get()?.input(Action.Land)
+  return {fire,reset(){
+    cannon=undefined
     steerKeys.clear()
     hand=undefined
     steer()
@@ -159,5 +183,5 @@ export function bindControls(get:()=>Game|undefined,effects:Effects,toggle:()=>b
     effects.cursor=null
     get()?.input(Action.Release)
     get()?.input(Action.Rise)
-  }
+  }}
 }

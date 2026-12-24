@@ -166,3 +166,17 @@
   content:''; display:block; width:17cqw; margin-top:.5cqw; height:.5cqw;
   background:linear-gradient(to right,#ffc129 var(--chain),#354157 var(--chain));
 }
+.airborne #combo::after { display:none }
+#air { position:absolute; inset:auto 0 0; height:12cqh; display:flex; align-items:center; justify-content:space-between; padding:2cqh 4cqw var(--bottom); background:linear-gradient(transparent,#06091de8 42%,#06091d); pointer-events:none }
+#air b { font-size:4.2cqw; line-height:1.26 }
+#air small { color:var(--ice); display:block; letter-spacing:.14cqw; font-size:2.7cqw; text-transform:uppercase }
+#air .air-goal { width:27cqw }
+#air .air-goal svg { display:inline-block; color:var(--ice); width:4cqw; height:4cqw; margin-right:1.4cqw }
+#air .arrival { position:absolute; left:27%; width:46%; text-align:center }
+#air .arrival b { color:var(--gold); font-style:italic }
+#airbar { position:absolute; bottom:0; left:0; width:100%; height:.55cqh; transform-origin:left; background:#6afffb; box-shadow:0 0 2cqw #4cf }
+#land { pointer-events:auto; height:6cqh; width:22cqw; font-size:3.4cqw; padding:0; gap:.3em }
+#land svg,#tryFlight svg { color:var(--gold) }
+#banner.air-title { top:31%; padding:2.5cqw 0 }
+#banner.air-title strong { font-size:10cqw }
+#banner.air-title span { font-size:3.3cqw }

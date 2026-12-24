@@ -10,7 +10,7 @@ Run `npx.cmd wrangler@4 deploy` in the project root to publish a Worker change f
 
 ### Verification and storage
 
-Deploying into combat starts a ten-minute ticket. The server signs the player identity, origin, replay version, start and run ID. Playing works if the server is unreachable. The game does not automatically publish a score. A player can enter three initials at the end and choose Post Score. An offline start or a very long pause can prevent publication.
+Deploying into combat starts a fifteen-minute ticket. The server signs the player identity, origin, replay version, start and run ID. Playing works if the server is unreachable. The game does not automatically publish a score. A player can enter three initials at the end and choose Post Score. An offline start or a very long pause can prevent publication.
 
 The Worker checks the original input stream using the same fixed-step game code. It rejects forged score fields, illegal commands, impossible timing and duplicate receipts. Turnstile is checked against the game hostname, action and ticket ID. Duplicate retries from the same player and ticket are safe. This verifies that a run was possible. A scripted run and multiple browser identities remain possible.
 
